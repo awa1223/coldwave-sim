@@ -295,8 +295,10 @@
       <div class="card warm">
         <h3>零售应急商店（筹备期无限扫货）</h3>
         <div class="row-wrap">
-          ${HC3.SHOP_STOCK.map(id => {
+          ${HC3.SHOP_STOCK.map(entry => {
+            const id = typeof entry === 'string' ? entry : entry.id;
             const def = HC3.ITEMS[id];
+            if (!def) return '';
             const p = HC3.Engine.getPrice(S, def.value);
             return `<button class="btn" data-buy="${id}">${def.icon} ${def.name} ¥${p}</button>`;
           }).join('')}
