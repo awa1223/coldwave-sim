@@ -2,11 +2,16 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>寒潮末日模拟器 v25.5</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="纯静态零依赖的极寒末日生存文字游戏：温差反差爽感、2D网格背包、多流派异能、业主群剧场与六大结局图鉴。">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E">
+  <title>寒潮末日模拟器 v28.5</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="vn-bg" id="vn-bg" aria-hidden="true"></div>
+  <div class="vn-glow" id="vn-glow" aria-hidden="true"></div>
   <canvas id="snow-bg"></canvas>
   <div id="app" class="app"></div>
   <script src="js/data_items.js"></script>
@@ -36,6 +41,8 @@
   <script src="js/data_events_station.js"></script>
   <script src="js/data_events_spring.js"></script>
   <script src="js/data_events_market.js"></script>
+  <script src="js/data_events_harbor.js"></script>
+  <script src="js/data_events_eclipse.js"></script>
   <script src="js/state.js"></script>
   <script src="js/grid.js"></script>
   <script src="js/extract.js"></script>
