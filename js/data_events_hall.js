@@ -91,7 +91,7 @@
     },
     {
       id: 'ev_h_mid_barter_fair', phase: 'mid', weight: 6, unique: true, genre: 'social',
-      title: '微信私聊以物易物高峰',
+      title: '泡泡私聊以物易物高峰',
       text: '纸币在楼里已经开始贬值，有人拿着崭新的降噪耳机与铜线四处求换半包方便面。',
       choices: [
         { label: '用多余饼干换走稀缺铜线与情报', apply: { items: ['copper_coil', 'clue_fragment'], food: -6, san: 14 } },

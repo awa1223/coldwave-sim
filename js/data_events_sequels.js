@@ -256,7 +256,7 @@
       text: '你在整理散落线材时突然想到一套串联降耗接法，不仅让小电器跑得更稳，还顺手拼出了一块备用蓄电组件。',
       choices: [
         { label: '立刻焊好接入主回路，电量上限回春', apply: { battery: 22, items: ['copper_coil'], san: 16 } },
-        { label: '做成便携充电宝留给外勤搜打撤用', apply: { items: ['battery'], san: 14, hygge: 10 } }
+        { label: '做成便携充电宝留给外勤外出探索用', apply: { items: ['battery'], san: 14, hygge: 10 } }
       ]
     },
     {
@@ -316,7 +316,7 @@
     {
       id: 'ev_fl_survivor_toast', phase: 'extreme', weight: 6, unique: true, genre: 'cozy',
       title: '敬那个在末日前夕咬牙准备的自己',
-      text: '翻看着日志里密密麻麻的 Day -7 到 Day 30 记录，从当初孤军奋战的筹备狂，到如今温暖堡垒的主人，你忍不住对着空气轻轻举杯。',
+      text: '翻看着日志里密密麻麻的寒潮前7天到第30天记录，从当初孤军奋战的筹备狂，到如今温暖堡垒的主人，你忍不住对着空气轻轻举杯。',
       choices: [
         { label: '这一杯敬温暖，敬理智，也敬明天必将天亮', apply: { san: 28, hygge: 30, bodyTemp: 0.6, causeProgress: 8 } },
         { label: '把杯底余温留在心底，继续稳守防爆门', apply: { hygge: 24, san: 24, doorArmor: 20 } }

@@ -281,7 +281,7 @@
       title: '雪坑里的旧登山日志',
       text: '你在窗外排水沟边捡到一本冻得硬邦邦的防水日记，最后一页用红笔圈出了地铁站与观测站之间最安全的隐蔽撤离通道。',
       choices: [
-        { label: '认真誊录撤离坐标，为下次搜打撤上双保险', apply: { items: ['clue_fragment', 'smoke_bomb'], san: 14, flag: 'secret_route' } },
+        { label: '认真誊录撤离坐标，为下次外出探索上双保险', apply: { items: ['clue_fragment', 'smoke_bomb'], san: 14, flag: 'secret_route' } },
         { label: '按日记线索挖出藏在雪砖后的急救包', apply: { items: ['antibiotic', 'heat_pad'], hp: 10, san: 12 } },
         { label: '合上日记默默致敬，把勇气留给自己', apply: { san: 18, hygge: 10 } }
       ]

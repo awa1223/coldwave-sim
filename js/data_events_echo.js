@@ -152,7 +152,7 @@
       title: '【回响】隐蔽撤离通道里的意外惊喜',
       text: '按登山日志标注的方位，你在安全屋楼下废旧管井里摸到了上一位逃难者留下的密封铁盒，里面竟有崭新的军用防寒装备与烟雾弹。',
       choices: [
-        { label: '全部收入囊中备战下次搜打撤', apply: { items: ['smoke_bomb', 'antibiotic', 'heat_pad'], san: 18, bodyTemp: 0.6 } },
+        { label: '全部收入囊中备战下次外出探索', apply: { items: ['smoke_bomb', 'antibiotic', 'heat_pad'], san: 18, bodyTemp: 0.6 } },
         { label: '拆解铁盒上的通讯配件补充电池', apply: { battery: 20, items: ['copper_coil'], san: 14 } }
       ]
     },

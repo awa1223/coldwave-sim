@@ -1,4 +1,4 @@
-// 《寒潮末日模拟器 v5.0》真 2D 网格背包、旋转整理、保密口袋与相邻热传导系统
+// 《寒潮末日模拟器 v5.0》真 2D 网格背包、旋转整理与相邻热传导系统
 (function (root) {
   'use strict';
   const HC3 = (root.HC3 = root.HC3 || {});
@@ -86,10 +86,14 @@
 
   function countItem(state, defId, optGrids) {
     let n = 0;
-    const grids = (optGrids || [state.bag, state.pocket, state.stash]).filter(Boolean);
+    const grids = (optGrids || [state.bag, state.stash]).filter(Boolean);
     for (const g of grids) {
       if (g && Array.isArray(g.items)) {
-        n += g.items.filter(i => i.id === defId).length;
+        const _def = getDef(defId);
+        const _maxU = (_def && _def.uses) ? _def.uses : 1;
+        for (const it of g.items) {
+          if (it.id === defId) n += (_maxU > 1 ? (it.uses != null ? it.uses : _maxU) : 1);
+        }
       }
     }
     return n;
@@ -97,14 +101,24 @@
 
   function consumeItem(state, defId, qty, optGrids) {
     let left = qty || 1;
-    const grids = (optGrids || [state.bag, state.stash, state.pocket]).filter(Boolean);
+    const grids = (optGrids || [state.bag, state.stash]).filter(Boolean);
     if (countItem(state, defId, grids) < left) return false;
+    const def = getDef(defId);
     for (const g of grids) {
       while (left > 0) {
         const it = findByDefId(g, defId);
         if (!it) break;
-        removeByUid(g, it.uid);
-        left--;
+        const maxU = (def && def.uses) ? def.uses : 1;
+        if (maxU > 1) {
+          if (it.uses == null) it.uses = maxU;
+          const take = Math.min(it.uses, left);
+          it.uses -= take;
+          left -= take;
+          if (it.uses <= 0) removeByUid(g, it.uid);
+        } else {
+          removeByUid(g, it.uid);
+          left--;
+        }
       }
     }
     return true;
@@ -119,6 +133,33 @@
     item.rot = nextRot;
     markCells(grid, item, item.uid);
     return true;
+  }
+
+  function moveItem(grid, uid, x, y) {
+    const item = grid.items.find(i => i.uid === uid);
+    if (!item) return false;
+    if (!canPlace(grid, item.id, x, y, item.rot, uid)) return false;
+    markCells(grid, item, null);
+    item.x = x;
+    item.y = y;
+    markCells(grid, item, item.uid);
+    return true;
+  }
+
+  function transferAt(state, fromGrid, toGrid, uid, x, y) {
+    const item = fromGrid.items.find(i => i.uid === uid);
+    if (!item) return false;
+    if (fromGrid === toGrid) return moveItem(fromGrid, uid, x, y);
+    if (canPlace(toGrid, item.id, x, y, item.rot, null)) {
+      const added = place(state, toGrid, item.id, x, y, item.rot);
+      if (!added) return false;
+      removeByUid(fromGrid, uid);
+      added.cond = item.cond;
+      added.frozen = item.frozen;
+      added.spoiled = item.spoiled;
+      return true;
+    }
+    return transfer(state, fromGrid, toGrid, uid);
   }
 
   function transfer(state, fromGrid, toGrid, uid) {
@@ -165,11 +206,38 @@
     return { packed: snapshot.length, overflow: 0 };
   }
 
-  function getWeight(grid) {
-    return grid.items.reduce((sum, i) => {
+  function hasAbility(state, id) {
+    return !!(state && Array.isArray(state.abilities) && state.abilities.some(a => a && a.id === id));
+  }
+
+  function expandRows(grid, targetRows) {
+    if (!grid || !Array.isArray(grid.cells)) return false;
+    const rows = Math.max(grid.rows, targetRows);
+    if (rows <= grid.rows) return false;
+    while (grid.cells.length < rows) {
+      grid.cells.push(Array(grid.cols).fill(null));
+    }
+    grid.rows = rows;
+    return true;
+  }
+
+  function syncAbilityBag(state) {
+    if (!state || !state.bag) return false;
+    // 无限空间：大储仓（主包从 6x5 扩 +3 行至 6x8）；时停空间保持精致小静库（6x5）
+    if (hasAbility(state, 'batch_store')) {
+      return expandRows(state.bag, 8);
+    }
+    return false;
+  }
+
+  function getWeight(grid, state) {
+    if (!grid || !Array.isArray(grid.items)) return 0;
+    const raw = grid.items.reduce((sum, i) => {
       const def = getDef(i.id);
       return sum + (def ? def.weight : 0);
     }, 0);
+    const mult = hasAbility(state, 'batch_store') ? 0.5 : 1.0;
+    return raw * mult;
   }
 
   function hasHeaterNeighbor(grid, item) {
@@ -269,7 +337,8 @@
 
   HC3.Grid = {
     getDef, dims, canPlace, place, addToAny, addSmart, removeByUid,
-    findByDefId, countItem, consumeItem, rotateItem, transfer,
-    autoPack, smartPackWarm, getThermalMap, getWeight, hasHeaterNeighbor, tickThermal
+    findByDefId, countItem, consumeItem, rotateItem, moveItem, transferAt, transfer,
+    autoPack, smartPackWarm, getThermalMap, getWeight, hasHeaterNeighbor, tickThermal,
+    expandRows, syncAbilityBag
   };
 })(window);

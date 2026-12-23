@@ -65,7 +65,7 @@
       title: '旧城地热管道的神秘异常报告',
       text: '你在整理旧报纸夹层时翻出一张五年前的城市地下管网简图，上面用铅笔圈着老地铁站下方一处未公开的深层热源井。',
       choices: [
-        { label: '收入真相档案作为日后搜打撤线索', apply: { causeProgress: 10, items: ['clue_fragment'], san: 12 } },
+        { label: '收入真相档案作为日后外出探索线索', apply: { causeProgress: 10, items: ['clue_fragment'], san: 12 } },
         { label: '顺手比对自家楼栋的地下排水走向', apply: { roomTemp: 2, water: 16, san: 12 } }
       ]
     },

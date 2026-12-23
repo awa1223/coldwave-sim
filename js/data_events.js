@@ -515,7 +515,48 @@
         { label: '故意贴一张假作息表反钓上钩', desc: '内鬼线索 +1 并降低敌意。', apply: { moleClue: 1, neighborHate: -10, san: 12 } }
       ]
     }
-  ];
+  ,
+    {
+      id: 'ev_vent_swarm',
+      title: '排气口异响 · 寒潮异虫试探',
+      phase: ['early', 'mid', 'deep'],
+      unique: true,
+      text: '深夜寂静中，客厅暖炉排气口深处突然传来密集的甲壳摩擦声！极寒地底渗出的耐寒异虫正沿着暖气管逆流试探。',
+      choices: [
+        {
+          label: '检查排气口防护并封堵',
+          desc: '排气口防护达 T2 以上可直接阻断并安心回血，否则将损失部分体力与理智。',
+          apply: (s) => {
+            const vl = (s.bunker && s.bunker.vent) || 0;
+            if (vl >= 2) {
+              s.san = Math.min(100, (s.san || 60) + 14);
+              s.hygge = Math.min(100, (s.hygge || 40) + 12);
+              return vl >= 3
+                ? '高压电弧灭虫闸瞬间闪烁蓝白电光，钻近管口的异虫全数炭化！安全感拉满（理智 +14，惬意 +12）。'
+                : '单向止回阀死死卡住管口，虫群刮挠一阵后退去（理智 +14，惬意 +12）。';
+            }
+            s.hp = Math.max(1, (s.hp || 80) - 10);
+            s.san = Math.max(0, (s.san || 60) - 12);
+            return '排气口防护不足，你用金属板与胶带拼命堵住风口，手背被划伤且惊魂未定（HP -10，理智 -12）。建议尽快升级排气口！';
+          }
+        },
+        {
+          label: '开强火炉熏退虫群（耗 1 燃料）',
+          desc: '消耗燃料强行升温驱虫，略微提高室内温度。',
+          apply: (s) => {
+            if ((s.fuel || 0) >= 1) {
+              s.fuel -= 1;
+              s.roomTemp = (s.roomTemp || 14) + 2;
+              s.san = Math.min(100, (s.san || 60) + 4);
+              return '滚烫煤烟倒冲排风管，甲壳声迅速撤退，屋内也更暖了（燃料 -1，室温 +2℃）。';
+            }
+            s.san = Math.max(0, (s.san || 60) - 8);
+            return '没有足够燃料强烧熏虫，只能熬夜守着风口（理智 -8）。';
+          }
+        }
+      ]
+    },
+];
 
   // 5 阶段业主群经典聊天弹幕/剧场
   const GROUP_CHAT = {
