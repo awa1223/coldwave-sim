@@ -4,7 +4,7 @@
   const HC3 = (root.HC3 = root.HC3 || {});
 
   let S = null;
-  let activeTab = 'home'; activeDrawer = null; // legacy fallback
+  let activeTab = 'home'; // legacy fallback
   let activeDrawer = null; // null | bunker | inv | extract | social | ability | history | prep
   let codexFilter = 'all'; // all | unlocked | locked
   let toastTimer = null;
