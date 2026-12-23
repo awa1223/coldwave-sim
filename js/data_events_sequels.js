@@ -27,7 +27,7 @@
       ]
     },
     {
-      id: 'ev_sq_captain_collapse', phase: 'extreme', weight: 9, unique: true, genre: 'slap',
+      id: 'ev_sq_captain_collapse', phase: 'extreme', weight: 13, unique: true, genre: 'slap',
       reqFlag: 'captain_fallen',
       title: '【连锁】失去队长的旧楼道向你俯首',
       text: '业委会队长彻底社死躲进地下室后，楼道各户推举两位老实住户敲门，希望以后由你制定楼内换物与夜巡规矩。',
@@ -37,7 +37,7 @@
       ]
     },
     {
-      id: 'ev_sq_rival_retaliate', phase: 'extreme', weight: 9, unique: true, genre: 'rival',
+      id: 'ev_sq_rival_retaliate', phase: 'extreme', weight: 13, unique: true, genre: 'rival',
       reqFlag: 'rival_angered',
       title: '【连锁】宿敌的最后反扑：烟雾与撬棍',
       text: '上次栽在你陷阱里的宿敌小队不甘心，趁着凌晨狂风抬着加长破门锤直扑 18 楼。可惜你的热成像早就锁定了他们的心跳频率。',
@@ -47,7 +47,7 @@
       ]
     },
     {
-      id: 'ev_sq_mole_confess', phase: 'extreme', weight: 9, unique: true, genre: 'slap',
+      id: 'ev_sq_mole_confess', phase: 'extreme', weight: 13, unique: true, genre: 'slap',
       reqFlag: 'mole_caught',
       title: '【连锁】内鬼的崩溃招供：幕后黑手名单',
       text: '被抓包的内鬼为了保命，颤抖着交出一张写满无线电频段与接头暗号的纸条。原来他背后早就有人在暗中收购你家的生存数据。',
@@ -57,7 +57,7 @@
       ]
     },
     {
-      id: 'ev_sq_bunker_king_tribute', phase: 'extreme', weight: 8, unique: true, genre: 'lord',
+      id: 'ev_sq_bunker_king_tribute', phase: 'extreme', weight: 12, unique: true, genre: 'lord',
       reqFlag: 'bunker_king',
       title: '【连锁】寒夜供奉：排队递上的稀缺材料',
       text: '你立下的明码标价规矩成了全城公信。今天门外排队的幸存者不但老实交出铜线圈与电路板，还主动替你清除了走廊门口的冰棱。',
@@ -67,7 +67,7 @@
       ]
     },
     {
-      id: 'ev_sq_floor_union_patrol', phase: 'extreme', weight: 8, unique: true, genre: 'lord',
+      id: 'ev_sq_floor_union_patrol', phase: 'extreme', weight: 12, unique: true, genre: 'lord',
       reqFlag: 'floor_union',
       title: '【连锁】楼道护卫队第一次全胜截击',
       text: '你组建的护卫队半夜拦下了一伙想翻窗偷电线的流浪汉，不但零伤亡，还从对方背包里搜出了未拆封的军用罐头。',
@@ -77,7 +77,7 @@
       ]
     },
     {
-      id: 'ev_sq_solitary_heaven', phase: 'extreme', weight: 8, unique: true, genre: 'cozy',
+      id: 'ev_sq_solitary_heaven', phase: 'extreme', weight: 12, unique: true, genre: 'cozy',
       reqFlag: 'solitary_god',
       title: '【连锁】绝对清静：零下七十度的私人温泉',
       text: '整栋楼再也没人敢敲你的门。外头的极夜风声宛如催眠白噪音，你把暖光调到 2700K，泡进冒着热气的水池里听老爵士。',
@@ -97,7 +97,7 @@
       ]
     },
     {
-      id: 'ev_sq_eco_harvest', phase: 'extreme', weight: 8, unique: true, genre: 'cozy',
+      id: 'ev_sq_eco_harvest', phase: 'extreme', weight: 12, unique: true, genre: 'cozy',
       reqFlag: 'eco_pioneer',
       title: '【连锁】冰河纪里的第一顿鲜蔬盛宴',
       text: '你扩建的阳台微菜园迎来了大丰收。脆嫩的小油菜、蒜苗和罗勒叶绿得发亮，在全城连根干草都找不到的日子里宛如奇迹。',
@@ -107,7 +107,7 @@
       ]
     },
     {
-      id: 'ev_sq_radio_duet', phase: 'extreme', weight: 8, unique: true, genre: 'cozy',
+      id: 'ev_sq_radio_duet', phase: 'extreme', weight: 12, unique: true, genre: 'cozy',
       reqFlag: 'radio_friend',
       title: '【连锁】跨城频率：来自五十公里外的合奏',
       text: '那个深夜弹肖邦的神秘朋友再次上线，还用短波传给你一份珍贵的地下热泉分布手绘图，叮嘱你无论如何活到天亮。',
@@ -117,7 +117,7 @@
       ]
     },
     {
-      id: 'ev_sq_aurora_signal', phase: 'extreme', weight: 8, unique: true, genre: 'truth',
+      id: 'ev_sq_aurora_signal', phase: 'extreme', weight: 12, unique: true, genre: 'truth',
       reqFlag: 'aurora_witness',
       title: '【连锁】极光折射出的隐藏摩斯闪光',
       text: '你翻看上次拍下的极光延时摄影，骤然发现翡翠色光带后面，竟有某种高空残存卫星在反复闪烁加密求救信号。',
@@ -137,7 +137,7 @@
       ]
     },
     {
-      id: 'ev_sq_pet_legend', phase: 'extreme', weight: 8, unique: true, genre: 'pet',
+      id: 'ev_sq_pet_legend', phase: 'extreme', weight: 12, unique: true, genre: 'pet',
       reqFlag: 'pet_guard_win',
       title: '【连锁】楼道传说：1802 门后的神秘守卫',
       text: '几次夜袭都被你的萌宠提前粉碎后，周边几个小区竟然开始疯传 1802 养着一头能看透黑夜的雪原灵兽，连铁狼帮都不敢轻易靠近。',
@@ -147,7 +147,7 @@
       ]
     },
     {
-      id: 'ev_sq_pure_frost_aura', phase: 'extreme', weight: 8, unique: true, genre: 'anomaly',
+      id: 'ev_sq_pure_frost_aura', phase: 'extreme', weight: 12, unique: true, genre: 'anomaly',
       reqFlag: 'axis_pure_frost',
       title: '【连锁】纯净极境：室温与呼吸同频',
       text: '纯净路线修炼到高处，你发现自己只要心念微动，防弹玻璃内侧的冰霜就能乖乖化作一圈隔绝地狱寒意的无形气幕。',
@@ -157,7 +157,7 @@
       ]
     },
     {
-      id: 'ev_sq_distort_surge', phase: 'extreme', weight: 8, unique: true, genre: 'anomaly',
+      id: 'ev_sq_distort_surge', phase: 'extreme', weight: 12, unique: true, genre: 'anomaly',
       reqFlag: 'axis_distort_frost',
       title: '【连锁】畸变暴走：皮肤下的冰蓝晶脉',
       text: '极寒能量在你血管里发出轻微碎裂声。你已经完全感受不到零下六十度的刺痛，但镜中那双冰冷的瞳孔正在冷笑。',
@@ -167,7 +167,7 @@
       ]
     },
     {
-      id: 'ev_sq_glutton_throne', phase: 'extreme', weight: 8, unique: true, genre: 'anomaly',
+      id: 'ev_sq_glutton_throne', phase: 'extreme', weight: 12, unique: true, genre: 'anomaly',
       reqFlag: 'glutton_pact',
       title: '【连锁】饕餮共鸣：寒潮在你眼中化作盛宴',
       text: '你吞下的每一颗异象结晶都在体腔内共振。当别人在雪夜里瑟瑟发抖时，你竟然能直接呼吸极寒气浪来填补体力。',

@@ -1,10 +1,11 @@
-// 《寒潮末日模拟器 v25.5》前端视图渲染与交互控制器（6大标签页 + 键盘快捷键 + 飘雪画布）
+// 《寒潮末日模拟器 v28.5》视觉小说混搭视图控制器（A暖屋窗景+左下对话框 + B右侧五图标侧边栏）
 (function (root) {
   'use strict';
   const HC3 = (root.HC3 = root.HC3 || {});
 
   let S = null;
-  let activeTab = 'home'; // home | bunker | inv | extract | social | ability
+  let activeTab = 'home'; activeDrawer = null; // legacy fallback
+  let activeDrawer = null; // null | bunker | inv | extract | social | ability | history | prep
   let codexFilter = 'all'; // all | unlocked | locked
   let toastTimer = null;
 
@@ -42,19 +43,19 @@
     return `
       <div class="topbar">
         <div class="brand">
-          <h1>寒潮末日模拟器 v25.5</h1>
+          <h1>寒潮末日模拟器 v27.0</h1>
           <div class="sub">Day ${S.day} · ${phaseLabel} · ${S.bunkerName || "1802 温暖堡垒"} · 门外 ${S.outTemp}℃ vs 门内 ${S.roomTemp}℃（反差 ${mult}x）</div>
         </div>
         <div class="hud-pills">
           <span class="pill frost">室外 ${S.outTemp}℃</span>
           <span class="pill warm">室内 ${S.roomTemp}℃</span>
-          <span class="pill ${mult >= 2.0 ? 'warm' : mult >= 1.4 ? 'ok' : ''}">${contrastTag} ${mult}x</span>
+          <span class="pill ${mult >= 2.0 ? 'warm' : mult >= 1.4 ? 'ok' : ''}" title="门外与门内温差带来的反差爽感倍率">${contrastTag} ${mult}x</span>
           <span class="pill ${S.hp < 35 ? 'bad' : 'ok'}">HP ${S.hp}</span>
           <span class="pill ${S.san < 35 ? 'bad' : ''}">SAN ${S.san}</span>
           <span class="pill warm">¥${S.cash.toLocaleString()}</span>
           <span class="pill">电 ${S.battery}% (${S.powerLvl})</span>
           <span class="pill">精力 ${S.energy}</span>
-          <span class="pill ok">结局 ${meta.endings.length}/${HC3.ENDINGS.length}</span>
+          <span class="pill ok" title="跨周目已解锁结局图鉴进度">结局 ${meta.endings.length}/${HC3.ENDINGS.length}</span>
           <button class="pill" id="btn-audio-toggle" style="cursor:pointer">${HC3.Audio && HC3.Audio.isEnabled() ? "🔊 风雪音效开" : "🔇 音效关"}</button>
         </div>
       </div>`;
@@ -520,17 +521,275 @@
       </div>`;
   }
 
+  function vnIcon(name) {
+    const icons = {
+      cal: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+      thermo: '<svg width="18" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>',
+      bolt: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>',
+      coin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 10h6M9 14h6M12 7v10"/></svg>',
+      soundOn: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+      soundOff: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
+      log: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+      bunker: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/></svg>',
+      inv: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>',
+      extract: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>',
+      social: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+      ability: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+      close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+    };
+    return icons[name] || '';
+  }
+
+  function renderVnHudLeft() {
+    const mult = HC3.Engine.getContrastMultiplier(S);
+    const dayStr = S.day < 0 ? `D${S.day}` : `D${S.day}`;
+    const hpPct = Math.max(0, Math.min(100, S.hp));
+    const sanPct = Math.max(0, Math.min(100, S.san));
+    return `
+      <aside class="vn-hud-left">
+        <div class="vn-brand">
+          <div class="vn-brand-title">寒潮末日模拟器</div>
+          <div class="vn-brand-sub">Frost Apocalypse Simulator</div>
+        </div>
+        <div class="vn-day-pill" title="当前天数 / 阶段">${vnIcon('cal')} <span>${dayStr}</span></div>
+        <div class="vn-thermo-card ${mult >= 2.0 ? 'peak' : ''}" title="室外 vs 室内温差（反差倍率 ${mult}x）">
+          <div class="vn-thermo-col cold">
+            <span style="color:#7cd4ff">${vnIcon('thermo')}</span>
+            <span class="temp-val">${S.outTemp}℃</span>
+          </div>
+          <div class="vn-thermo-sep"></div>
+          <div class="vn-thermo-col warm">
+            <span style="color:#ffb961">${vnIcon('thermo')}</span>
+            <span class="temp-val">${S.roomTemp >= 0 ? '+' : ''}${S.roomTemp}℃</span>
+          </div>
+        </div>
+        <div class="vn-vitals-card">
+          <div class="vn-vital-row" title="生命值 HP ${S.hp}/100">
+            <span class="v-lbl">HP</span>
+            <div class="vn-vital-track"><div class="vn-vital-fill hp ${S.hp < 35 ? 'low' : ''}" style="width:${hpPct}%"></div></div>
+          </div>
+          <div class="vn-vital-row" title="理智值 SAN ${S.san}/100">
+            <span class="v-lbl">SAN</span>
+            <div class="vn-vital-track"><div class="vn-vital-fill san ${S.san < 35 ? 'low' : ''}" style="width:${sanPct}%"></div></div>
+          </div>
+        </div>
+        <div class="vn-res-pill">
+          <span class="vn-res-item" style="color:#ffd479" title="电量 ${S.battery}%">${vnIcon('bolt')} ${S.battery}%</span>
+          <span class="vn-res-item" style="color:#f5c56b" title="现金">¥${S.cash.toLocaleString()}</span>
+        </div>
+      </aside>`;
+  }
+
+  function renderVnUtilsTop() {
+    const audioOn = HC3.Audio && HC3.Audio.isEnabled();
+    return `
+      <div class="vn-utils-top">
+        <button class="vn-circle-btn" id="btn-audio-toggle" title="${audioOn ? '关闭风雪音效' : '开启风雪音效'}">${vnIcon(audioOn ? 'soundOn' : 'soundOff')}</button>
+        <button class="vn-circle-btn" data-drawer="history" title="查看事件历史记录">${vnIcon('log')}</button>
+      </div>`;
+  }
+
+  function renderVnRail() {
+    const items = [
+      ['bunker', 'bunker', '避难所', false],
+      ['inv', 'inv', '背包', false],
+      ['extract', 'extract', '地图', Boolean(S.extract)],
+      ['social', 'social', '通讯', S.phase !== 'prep'],
+      ['ability', 'ability', '图鉴', false]
+    ];
+    return `
+      <nav class="vn-rail" aria-label="快捷功能侧边栏">
+        ${items.map(([key, icon, label, dot]) => `
+          <button class="vn-rail-btn ${activeDrawer === key ? 'active' : ''}" data-drawer="${key}" title="${label}">
+            ${dot ? '<span class="vn-rail-dot"></span>' : ''}
+            ${vnIcon(icon)}
+            <span>${label}</span>
+          </button>`).join('')}
+      </nav>`;
+  }
+
+  function renderVnDialogue() {
+    if (S.gameOver) {
+      return `<div class="vn-dialogue-wrap"><div class="vn-dialogue">${renderEndingBox()}</div></div>`;
+    }
+    const mult = HC3.Engine.getContrastMultiplier(S);
+    const phaseMap = { prep: '筹备黄金期', early: '初寒降临', mid: '秩序崩解', deep: '深寒长夜', extreme: '极寒终局' };
+    const phaseName = phaseMap[S.phase] || S.phase;
+    const genreMap = { cozy: '温暖时刻', mystery: '悬疑线索', prep: '筹备行动', suspense: '暗流危机', combat: '突袭冲突', anomaly: '异常觉醒', social: '邻里风波' };
+
+    if (S.currentEvent) {
+      const ev = S.currentEvent;
+      const gLabel = genreMap[ev.genre] || '遭遇事件';
+      const choices = ev.choices.map((c, i) =>
+        `<button class="vn-choice-btn" data-choice="${i}"><b>${c.label}</b>${c.desc ? `<small>${c.desc}</small>` : ''}</button>`
+      ).join('');
+      return `
+        <div class="vn-dialogue-wrap">
+          <div class="vn-dialogue">
+            <div class="vn-dlg-meta">
+              <span class="vn-tag">${gLabel}</span>
+              ${ev.reqFlag ? '<span class="vn-tag ok">连锁后续</span>' : ''}
+              ${ev.causeId ? '<span class="vn-tag frost">成因专章</span>' : ''}
+              <span class="vn-meta-sub">${phaseName} · 反差 ${mult}x</span>
+            </div>
+            <h2 class="vn-dlg-title">${ev.title}</h2>
+            <div class="vn-dlg-text">${ev.text || ev.desc || ''}</div>
+            <div class="vn-choices">${choices}</div>
+          </div>
+        </div>`;
+    }
+
+    const latestLog = S.log && S.log.length ? S.log[0].text : '窗外风雪正紧，屋内灯火温暖如初。';
+    const prepBtn = S.phase === 'prep'
+      ? `<button class="btn warm" data-drawer="prep">筹备整单 / 套现</button>`
+      : '';
+    return `
+      <div class="vn-dialogue-wrap">
+        <div class="vn-dialogue">
+          <div class="vn-dlg-meta">
+            <span class="vn-tag frost">${phaseName}</span>
+            <span class="vn-meta-sub">${S.bunkerName || '1802 温暖堡垒'} · 反差 ${mult}x · 精力 ${S.energy}</span>
+          </div>
+          <h2 class="vn-dlg-title">Day ${S.day} · 静谧时刻</h2>
+          <div class="vn-dlg-text">${latestLog}</div>
+          <div class="vn-idle-actions">
+            <button class="btn primary" id="btn-next-day" ${S.extract ? 'disabled' : ''}>推进至下一天（Day ${S.day + 1}）</button>
+            ${prepBtn}
+            <button class="btn frost" data-drawer="bunker">安全屋整顿</button>
+            <button class="btn" data-drawer="history">查看历史</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderPrepDrawerContent() {
+    return `
+      <div class="card warm">
+        <h3>黄金筹备期（Day -7 至 Day 0）：变现与狂扫物资</h3>
+        <div class="row-wrap" style="margin-bottom:8px">
+          <button class="btn primary" id="btn-cashout">套现/清仓打野（消耗15精力）</button>
+          <span class="muted">当前热度 Heat：${S.heat}/100（高于 35 易触发查访）</span>
+        </div>
+        <div class="grid-3">
+          ${HC3.BULK_ORDERS.map(o => {
+            const done = S.bulkBought.includes(o.id);
+            const price = HC3.Engine.getPrice(S, o.cost);
+            return `<div class="bar-item">
+              <div><b>${o.name}</b> <span class="badge warm">¥${price.toLocaleString()}</span></div>
+              <div class="muted">${o.desc}</div>
+              <button class="btn" style="margin-top:6px" data-bulk="${o.id}" ${done ? 'disabled' : ''}>${done ? '已交付' : '整单定制'}</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
+  function renderHistoryDrawerContent() {
+    const mult = HC3.Engine.getContrastMultiplier(S);
+    return `
+      <div class="card" style="margin-bottom:12px">
+        <div class="row-wrap" style="justify-content:space-between;margin-bottom:8px">
+          <b>核心生存指标</b>
+          <span class="badge warm">反差 ${mult}x</span>
+        </div>
+        <div class="bars">
+          ${bar('生命 HP', S.hp, 100, '#5be49b')}
+          ${bar('理智 SAN', S.san, 100, '#60c5ff')}
+          ${bar('幸福 Hygge', S.hygge, 100, '#ffb347')}
+          ${bar('体温', S.bodyTemp, 37.5, S.bodyTemp < 34.5 ? '#ff6b6b' : '#ffb347', '℃')}
+          ${bar('饱食', S.food, 100, '#f5a623')}
+          ${bar('水分', S.water, 100, '#4dabf7')}
+          ${bar('一氧化碳 CO', S.co, 100, S.co > 45 ? '#ff6b6b' : '#93a7c4')}
+          ${bar('真相破译', S.causeProgress, 100, '#5be49b', '%')}
+        </div>
+        ${renderTempSparkline()}
+      </div>
+      <div class="card">
+        <h3>历史事件日志</h3>
+        <div class="log-box" style="max-height:46vh">${S.log.slice(0, 30).map(l => `<div class="log-entry ${l.kind}">[D${l.day}] ${l.text}</div>`).join('')}</div>
+      </div>`;
+  }
+
+  function renderVnDrawer() {
+    if (!activeDrawer) return '';
+    const titles = {
+      bunker: '避难所 · 升级与暖屋生活',
+      inv: '背包 · 商店与工作台',
+      extract: '外勤 · 搜打撤地图',
+      social: '通讯 · 业主群与黑市拍卖',
+      ability: '图鉴 · 异能与跨周目档案',
+      history: '历史记录与生存曲线',
+      prep: '黄金筹备期 · 套现与整单'
+    };
+    let content = '';
+    if (activeDrawer === 'bunker') content = renderBunker();
+    else if (activeDrawer === 'inv') content = renderInv();
+    else if (activeDrawer === 'extract') content = renderExtract();
+    else if (activeDrawer === 'social') content = renderSocial();
+    else if (activeDrawer === 'ability') content = renderAbility();
+    else if (activeDrawer === 'history') content = renderHistoryDrawerContent();
+    else if (activeDrawer === 'prep') content = renderPrepDrawerContent();
+
+    return `
+      <div class="vn-scrim" id="vn-scrim"></div>
+      <aside class="vn-drawer" role="dialog" aria-label="${titles[activeDrawer] || '面板'}">
+        <div class="vn-drawer-head">
+          <h2>${titles[activeDrawer] || '面板'}</h2>
+          <button class="vn-circle-btn" id="btn-close-drawer" title="关闭（Esc）">${vnIcon('close')}</button>
+        </div>
+        <div class="vn-drawer-body">${content}</div>
+      </aside>`;
+  }
+
+  function pickVnBackground() {
+    const CAUSE_CG = {
+      weather_weapon: 'assets/cg_weather_weapon.jpg',
+      meteor: 'assets/cg_meteor.jpg',
+      amoc_stop: 'assets/cg_amoc_stop.jpg',
+      super_volcano: 'assets/cg_super_volcano.jpg',
+      deep_space: 'assets/cg_deep_space.jpg',
+      solar_dim: 'assets/cg_solar_dim.jpg'
+    };
+    if (!activeDrawer && S.currentEvent && S.currentEvent.causeId && CAUSE_CG[S.currentEvent.causeId]) {
+      return CAUSE_CG[S.currentEvent.causeId];
+    }
+    if (!activeDrawer && S.gameOver && S.causeId && CAUSE_CG[S.causeId]) {
+      return CAUSE_CG[S.causeId];
+    }
+    if (activeDrawer === 'extract' || S.extract) return 'assets/bg_outdoor.jpg';
+    if (activeDrawer === 'social') return 'assets/bg_market.jpg';
+    if (activeDrawer === 'bunker' || activeDrawer === 'inv') return 'assets/bg_workshop.jpg';
+    if (S.phase === 'prep') return 'assets/bg_prep.jpg';
+    if (S.phase === 'extreme' || S.gameOver) return 'assets/bg_aurora.jpg';
+    return 'assets/bg_shelter.jpg';
+  }
+
+  function pickVnSprite() {
+    if (!S.currentEvent || activeDrawer) return '';
+    const txt = (S.currentEvent.title || '') + ' ' + (S.currentEvent.text || '');
+    if (/电台|老李|广播|信号|邻居|播报|短波/.test(txt)) {
+      return '<div class="vn-sprite-wrap"><img class="vn-sprite" src="assets/char_radio_uncle.jpg" alt="电台老李"></div>';
+    }
+    if (/侦察|外勤|街道|破冰|雪原|巡逻|黑市|交易|女孩|姑娘/.test(txt)) {
+      return '<div class="vn-sprite-wrap"><img class="vn-sprite" src="assets/char_scout_girl.jpg" alt="雪夜侦察员"></div>';
+    }
+    return '';
+  }
+
+  function updateAmbientGlow() {
+    const glow = el('vn-glow');
+    if (!glow || !S) return;
+    const mult = HC3.Engine.getContrastMultiplier(S);
+    glow.style.opacity = String(Math.max(0.22, Math.min(0.85, (mult - 1.0) * 0.45 + 0.25)));
+    const bg = el('vn-bg');
+    if (bg) bg.style.backgroundImage = `url("${pickVnBackground()}")`;
+  }
+
   function render() {
     const app = el('app');
     if (!app || !S) return;
-    let body = '';
-    if (activeTab === 'home') body = renderHome();
-    else if (activeTab === 'bunker') body = renderBunker();
-    else if (activeTab === 'inv') body = renderInv();
-    else if (activeTab === 'extract') body = renderExtract();
-    else if (activeTab === 'social') body = renderSocial();
-    else body = renderAbility();
-    app.innerHTML = renderTopBar() + renderTabs() + body;
+    app.innerHTML = `<div class="vn-stage">${renderVnHudLeft()}${renderVnUtilsTop()}${renderVnRail()}${pickVnSprite()}${renderVnDialogue()}${renderVnDrawer()}</div>`;
+    updateAmbientGlow();
     bindEvents();
   }
 
@@ -613,7 +872,15 @@
         saveAndRender();
       }
     };
-    document.querySelectorAll('[data-tab]').forEach(btn => btn.onclick = () => { activeTab = btn.dataset.tab; render(); });
+    document.querySelectorAll('[data-tab]').forEach(btn => btn.onclick = () => { activeDrawer = btn.dataset.tab; render(); });
+    document.querySelectorAll('[data-drawer]').forEach(btn => btn.onclick = () => {
+      const target = btn.dataset.drawer;
+      activeDrawer = activeDrawer === target ? null : target;
+      render();
+    });
+    if (el('vn-scrim')) el('vn-scrim').onclick = () => { activeDrawer = null; render(); };
+    if (el('btn-close-drawer')) el('btn-close-drawer').onclick = () => { activeDrawer = null; render(); };
+
     document.querySelectorAll('[data-choice]').forEach(btn => btn.onclick = () => {
       const res = HC3.Engine.applyChoice(S, +btn.dataset.choice);
       if (!res.ok) toast(res.msg || '无法选择');
@@ -724,7 +991,7 @@
     const resetBtn = el('btn-reset-run') || el('btn-new-run');
     if (resetBtn) resetBtn.onclick = () => {
       S = HC3.State.createState();
-      activeTab = 'home';
+      activeTab = 'home'; activeDrawer = null;
       saveAndRender();
       toast('新轮回已开启！');
     };
@@ -737,7 +1004,7 @@
     const newBtn = el('btn-new-run');
     if (newBtn) newBtn.onclick = () => {
       S = HC3.State.createState();
-      activeTab = 'home';
+      activeTab = 'home'; activeDrawer = null;
       saveAndRender();
     };
   }
@@ -773,6 +1040,7 @@
     initSnow();
     render();
     document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && activeDrawer) { activeDrawer = null; render(); return; }
       if (S.currentEvent && ['1', '2', '3', '4'].includes(e.key)) {
         const idx = +e.key - 1;
         if (S.currentEvent.choices[idx]) {

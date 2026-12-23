@@ -17,7 +17,7 @@
       ]
     },
     {
-      id: 'ev_ec_captain_blackmail', phase: 'extreme', weight: 8, unique: true, genre: 'slap',
+      id: 'ev_ec_captain_blackmail', phase: 'extreme', weight: 12, unique: true, genre: 'slap',
       reqFlag: 'captain_extorted',
       title: '【回响】业委会队长乖乖交出最后暗格',
       text: '捏在手里的截图比撬棍管用一百倍。曾经不可一世的队长如今低声下气送来配电间总控卡，只求你别在群里公开那晚的监控画面。',
@@ -27,7 +27,7 @@
       ]
     },
     {
-      id: 'ev_ec_captain_looted', phase: 'extreme', weight: 8, unique: true, genre: 'slap',
+      id: 'ev_ec_captain_looted', phase: 'extreme', weight: 12, unique: true, genre: 'slap',
       reqFlag: 'captain_looted',
       title: '【回响】储水桶见底后的楼道大乱斗',
       text: '失去私藏储水桶的队长急得跳脚，居然怀疑是自己心腹偷喝了水，两人在五楼楼梯口撕打成一团，全楼吃瓜看戏。',
@@ -37,7 +37,7 @@
       ]
     },
     {
-      id: 'ev_ec_rival_framed', phase: 'extreme', weight: 8, unique: true, genre: 'rival',
+      id: 'ev_ec_rival_framed', phase: 'extreme', weight: 12, unique: true, genre: 'rival',
       reqFlag: 'rival_framed',
       title: '【回响】铁盾残部替你端掉了宿敌窝点',
       text: '短波里传来铁盾巡逻队的捷报：多亏先前那条匿名线索，他们昨晚成功端掉了铁狼掠夺团的分仓，特意把一部分缴获分润给了线人。',
@@ -47,7 +47,7 @@
       ]
     },
     {
-      id: 'ev_ec_rival_tracked', phase: 'extreme', weight: 8, unique: true, genre: 'rival',
+      id: 'ev_ec_rival_tracked', phase: 'extreme', weight: 12, unique: true, genre: 'rival',
       reqFlag: 'rival_tracked',
       title: '【回响】监听频段截获宿敌绝密补给车',
       text: '你持续监听的对讲机频道里忽然响起宿敌的运货暗号。零下六十度的暴雪夜里，他们正打算把一车物资转移进废旧地铁站。',
@@ -57,7 +57,7 @@
       ]
     },
     {
-      id: 'ev_ec_mole_double', phase: 'extreme', weight: 8, unique: true, genre: 'slap',
+      id: 'ev_ec_mole_double', phase: 'extreme', weight: 12, unique: true, genre: 'slap',
       reqFlag: 'mole_double_agent',
       title: '【回响】假芯片反钓出地下线人头目',
       text: '带着你塞进去的假芯片，那个内鬼把幕后上线直接引到了楼下监控死角。你从猫眼与长焦镜头里把每一张脸都拍得清清楚楚。',
@@ -67,7 +67,7 @@
       ]
     },
     {
-      id: 'ev_ec_mole_quiet', phase: 'extreme', weight: 8, unique: true, genre: 'slap',
+      id: 'ev_ec_mole_quiet', phase: 'extreme', weight: 12, unique: true, genre: 'slap',
       reqFlag: 'mole_exposed_quiet',
       title: '【回响】冷眼旁观后的楼道大清洗',
       text: '没等你的茶凉，被你暗中曝光动静的几户恶邻已经互相咬得不可开交。原本铁板一块的觊觎者瞬间散了架。',
@@ -77,7 +77,7 @@
       ]
     },
     {
-      id: 'ev_ec_radio_map', phase: 'extreme', weight: 8, unique: true, genre: 'truth',
+      id: 'ev_ec_radio_map', phase: 'extreme', weight: 12, unique: true, genre: 'truth',
       reqFlag: 'radio_triangulated',
       title: '【回响】顺着钢琴信号定位的地下观测所',
       text: '你根据信号强弱画出的交叉点指向老图书馆地下室。虽然风雪封门，但那里的短波天线还在顽强地发出微弱红光。',
@@ -87,7 +87,7 @@
       ]
     },
     {
-      id: 'ev_ec_pet_anomaly', phase: 'extreme', weight: 8, unique: true, genre: 'pet',
+      id: 'ev_ec_pet_anomaly', phase: 'extreme', weight: 12, unique: true, genre: 'pet',
       reqFlag: 'pet_anomaly_note',
       title: '【回响】毛孩子体温曲线揭开冰期谜底',
       text: '对比了整整十天的数据后，你震惊地发现每当外头极寒峰值出现，毛孩子体表的微光就会同步增强，仿佛它在抵御某种场域压制。',
@@ -97,7 +97,7 @@
       ]
     },
     {
-      id: 'ev_ec_time_crafter', phase: 'extreme', weight: 8, unique: true, genre: 'anomaly',
+      id: 'ev_ec_time_crafter', phase: 'extreme', weight: 12, unique: true, genre: 'anomaly',
       reqFlag: 'time_crafter',
       title: '【回响】时滞工坊：零失误精密焊装',
       text: '利用短暂冻结的空气与热雾，你把几块废弃主板重新焊接成了几乎零损耗的直流稳压器，整个安全屋的电流声都变得格外温顺。',
@@ -107,7 +107,7 @@
       ]
     },
     {
-      id: 'ev_ec_new_self', phase: 'extreme', weight: 8, unique: true, genre: 'anomaly',
+      id: 'ev_ec_new_self', phase: 'extreme', weight: 12, unique: true, genre: 'anomaly',
       reqFlag: 'embrace_new_self',
       title: '【回响】冰蓝瞳孔下的新纪元视野',
       text: '现在的你站在窗前，无需热成像仪就能直接看见楼道里每一缕散逸的微弱热量与风流走向。极寒不再是牢笼，而是你的主场。',
@@ -117,7 +117,7 @@
       ]
     },
     {
-      id: 'ev_ec_shield_medal', phase: 'extreme', weight: 8, unique: true, genre: 'lord',
+      id: 'ev_ec_shield_medal', phase: 'extreme', weight: 12, unique: true, genre: 'lord',
       reqFlag: 'shield_ally',
       title: '【回响】铁盾残部授衔：高危庇护所特权',
       text: '铁盾联络员冒雪送来一块磨损的金属铭牌，宣布 1802 被列入官方残余系统的优先救援与情报共享白名单。',
@@ -127,7 +127,7 @@
       ]
     },
     {
-      id: 'ev_ec_hearth_legend', phase: 'extreme', weight: 8, unique: true, genre: 'lord',
+      id: 'ev_ec_hearth_legend', phase: 'extreme', weight: 12, unique: true, genre: 'lord',
       reqFlag: 'hearth_hero',
       title: '【回响】暖炉互助社的寒冬赞歌',
       text: '你那壶滚烫奶茶成了整个防空洞集市流传最广的佳话。今天互助社把大家凑出来的一批精炼建材和干粮悄悄放在了你家门口。',
@@ -137,7 +137,7 @@
       ]
     },
     {
-      id: 'ev_ec_truth_echo', phase: 'extreme', weight: 8, unique: true, genre: 'truth',
+      id: 'ev_ec_truth_echo', phase: 'extreme', weight: 12, unique: true, genre: 'truth',
       reqFlag: 'truth_broadcast',
       title: '【回响】短波警报引发的全城醒悟',
       text: '你播出的那段七十二小时录音像一颗火种，短短一夜之间就有四个不同的幸存者营地回电致谢，并主动传回了各自观测到的异常数据。',
@@ -177,7 +177,7 @@
       ]
     },
     {
-      id: 'ev_ec_dawn_calc', phase: 'extreme', weight: 8, unique: true, genre: 'truth',
+      id: 'ev_ec_dawn_calc', phase: 'extreme', weight: 12, unique: true, genre: 'truth',
       reqFlag: 'dawn_measured',
       title: '【回响】日出夹角测算出的解冻拐点',
       text: '经过连续数日的夹角比对，你发现白昼正在以肉眼难辨却无比坚定的速度回升。冰河并非永恒，而你已经稳稳站在黎明门槛上。',
