@@ -41,7 +41,7 @@
     bolt_cutter: { id: 'bolt_cutter', name: '断线液压剪', w: 2, h: 2, weight: 3.4, value: 300, cat: 'tool', icon: '✂️', tags: [], desc: '死沉但能剪开锁链解锁无声捷径。' },
     bow: { id: 'bow', name: '复合猎弓', w: 1, h: 4, weight: 1.9, value: 420, cat: 'tool', icon: '🏹', tags: [], desc: '极低噪音远程利器，长条形超级挑背包。' },
     flare: { id: 'flare', name: '求生信号弹', w: 1, h: 1, weight: 0.18, value: 120, cat: 'tool', icon: '🧨', tags: ['loud'], desc: '驱散黑影或触发信号弹强撤，噪音拉满。' },
-    smoke_bomb: { id: 'smoke_bomb', name: '烟雾脱身弹', w: 1, h: 1, weight: 0.22, value: 130, cat: 'tool', icon: '💨', tags: [], desc: '战术遭遇战 90% 强制脱离保命神器。' },
+    smoke_bomb: { id: 'smoke_bomb', name: '烟雾脱身弹', w: 1, h: 1, weight: 0.22, value: 130, cat: 'tool', icon: '💨', tags: [], desc: '战术遭遇战 100% 强制脱离保命神器。' },
     keycard: { id: 'keycard', name: '加密门禁卡', w: 1, h: 1, weight: 0.03, value: 240, cat: 'tool', icon: '💳', tags: [], desc: '静音刷开核心禁区电子锁，建议塞进保险箱。' },
 
     // 基建与能源
@@ -82,7 +82,7 @@
     { id: 'craft_smoke', name: '自制烟雾脱身弹', kind: 'craft', need: { coal_bag: 1 }, out: { smoke_bomb: 1 }, desc: '用炭粉与纸筒搓出保命逃跑弹。' },
     { id: 'craft_heat', name: '简易暖贴包', kind: 'craft', need: { copper_coil: 1 }, out: { heat_pad: 2 }, desc: '利用电阻丝与盐袋做 2 片临时暖贴。' },
     { id: 'melt_snow', name: '熔雪烧开纯净水', kind: 'water', need: {}, fuelCost: 1, waterGain: 3, tempGain: 1.0, desc: '室外铲雪入锅煮沸杀菌，顺便烤暖厨房。' },
-    { id: 'charge_bat', name: '给蓄电池慢充', kind: 'power', need: { battery: 1 }, fuelCost: 1, powerGain: 22, desc: '先确认电池已捂暖，转化柴油为稳定储能。' }
+    { id: 'charge_bat', name: '给蓄电池慢充', kind: 'power', require: { battery: 1 }, need: {}, fuelCost: 1, powerGain: 22, desc: '先确认电池已捂暖，转化柴油为稳定储能。' }
   ];
 
   // 筹备期常规零售与黑市清单

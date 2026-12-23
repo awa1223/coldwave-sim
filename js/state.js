@@ -7,11 +7,23 @@
   const META_KEY = 'hc3_meta_v1';
 
   function loadMeta() {
+    const def = { echoPoints: 0, runs: 0, endings: [], perks: [], bestDay: -7, codexCauses: [] };
     try {
       const raw = localStorage.getItem(META_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return {
+            ...def,
+            ...parsed,
+            endings: Array.isArray(parsed.endings) ? parsed.endings : [],
+            perks: Array.isArray(parsed.perks) ? parsed.perks : [],
+            codexCauses: Array.isArray(parsed.codexCauses) ? parsed.codexCauses : []
+          };
+        }
+      }
     } catch (e) {}
-    return { echoPoints: 0, runs: 0, endings: [], perks: [], bestDay: -7, codexCauses: [] };
+    return def;
   }
 
   function saveMeta(meta) {
@@ -72,10 +84,17 @@
     const codexClueBonus = endedCount >= 3 ? 10 : 0;
     const codexHpBonus = endedCount >= 6 ? 10 : 0;
 
+    const prepDays = (typeof opts.prepDays === 'number' && opts.prepDays >= 1)
+      ? Math.round(opts.prepDays)
+      : (45 + Math.floor(rng() * 76)); // 45 至 120 天随机筹备期
+    const startOutTemp = Math.round(Math.min(22, Math.max(0, prepDays * 0.16)));
+
     const s = {
-      day: -7,
+      schemaVersion: 32,
+      day: -prepDays,
+      prepDaysInitial: prepDays,
       phase: 'prep', // prep | early | mid | deep | extreme
-      outTemp: 2,
+      outTemp: startOutTemp,
       roomTemp: 20,
       bodyTemp: 37.0,
       hp: 100 + codexHpBonus,
@@ -138,21 +157,29 @@
       // 势力关系
       factions: { shield: 0, hearth: 10, wolf: 0, zero: 0 },
 
-      // 2D 网格背包（6x5主包 + 2x1保密口袋 + 安全屋仓库10x6）
+      // 2D 网格背包（6x5主包 + 2x2保密口袋 + 安全屋仓库10x6）
       bag: createEmptyGrid(6, 5),
-      pocket: createEmptyGrid(2, 1),
+      pocket: createEmptyGrid(2, 2),
       stash: createEmptyGrid(10, 6),
       nextUid: 1,
 
-      // 搜打撤运行态
+      // 搜打撤运行态与 v31 字段
       extract: null,
       corpseDrop: null, // { mapId, items: [id...] }
+      combatMastery: 0,
+      trackedRecipeId: null,
+      cookSimpleCountToday: 0,
+      flashTradeDoneToday: false,
+      groupDoneToday: [],
 
       // 事件与日志
       seenEvents: [],
+      anchoredEvent: meta.anchoredEvent ? { ...meta.anchoredEvent, triggered: false } : null,
+      jobId: (opts && opts.jobId) ? opts.jobId : ((meta && meta.selectedJobId) || 'ordinary'),
+      jobSkillsUsedToday: [],
       flags: {},
       currentEvent: null,
-      tempHistory: [{ day: -7, out: 2, room: 20 }],
+      tempHistory: [{ day: -prepDays, out: startOutTemp, room: 20 }],
       chatLog: [],
       log: [],
       gameOver: false,
@@ -189,13 +216,16 @@
       }
     }
 
-    s.log.push({ day: -7, kind: 'sys', text: `【新轮回开启】命格：${origin.name}，据点：${s.bunkerName}。距离极寒降临还有 7 天，抓住黄金筹备窗口！` });
+    s.log.push({ day: -prepDays, kind: 'sys', text: `【重生归来】你回到了极寒降临前的第 ${prepDays} 天（据点：${s.bunkerName}）。距离灾难爆发还有 ${prepDays} 天，抓紧时间做好准备。` });
+    if (s.anchoredEvent && s.anchoredEvent.title) {
+      s.log.push({ day: -prepDays, kind: 'ab', text: `【前世预知】你清晰记得有一件事一定会再次发生：「${s.anchoredEvent.title}」。` });
+    }
     if (codexCashBonus > 0) {
-      s.log.push({ day: -7, kind: 'ok', text: `【图鉴里程碑加成】${endedCount >= 6 ? '极寒全知者' : '破冰先驱'}生效：启动资金 +¥${codexCashBonus.toLocaleString()}，真相线索 +${codexClueBonus}%${codexHpBonus ? `，生命上限 +${codexHpBonus}，附赠线索残片` : ''}！` });
+      s.log.push({ day: -prepDays, kind: 'ok', text: `【图鉴里程碑加成】${endedCount >= 6 ? '极寒全知者' : '破冰先驱'}生效：启动资金 +¥${codexCashBonus.toLocaleString()}，真相线索 +${codexClueBonus}%${codexHpBonus ? `，生命上限 +${codexHpBonus}，附赠线索残片` : ''}！` });
     }
     if (initialAbilities.length) {
       const abNames = initialAbilities.map(a => (HC3.START_ABILITIES[a.id] || {}).name || a.id).join('、');
-      s.log.push({ day: -7, kind: 'ab', text: `觉醒开局异能：${abNames}。` });
+      s.log.push({ day: -prepDays, kind: 'ab', text: `觉醒开局异能：${abNames}。` });
     }
     return s;
   }
@@ -204,10 +234,35 @@
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {}
   }
 
+  function migrateState(s) {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+    if (typeof s.day !== 'number' || !s.bag || !Array.isArray(s.bag.items) || !s.stash || !Array.isArray(s.stash.items)) {
+      return null;
+    }
+    if (!s.pocket || !Array.isArray(s.pocket.items)) {
+      s.pocket = createEmptyGrid(2, 2);
+    }
+    if (typeof s.wet !== 'number' || !Number.isFinite(s.wet)) s.wet = 0;
+    if (typeof s.fuel !== 'number' || !Number.isFinite(s.fuel)) s.fuel = 0;
+    if (typeof s.combatMastery !== 'number' || !Number.isFinite(s.combatMastery)) s.combatMastery = 0;
+    if (s.corpseDrop === undefined) s.corpseDrop = null;
+    if (s.trackedRecipeId === undefined) s.trackedRecipeId = null;
+    if (typeof s.cookSimpleCountToday !== 'number') s.cookSimpleCountToday = 0;
+    if (typeof s.flashTradeDoneToday !== 'boolean') s.flashTradeDoneToday = false;
+    if (!Array.isArray(s.groupDoneToday)) s.groupDoneToday = [];
+    if (!s.factions || typeof s.factions !== 'object') s.factions = { shield: 0, hearth: 10, wolf: 0, zero: 0 };
+    if (!s.bunker || typeof s.bunker !== 'object') s.bunker = { door: 0, wall: 0, power: 0, heat: 0, life: 0 };
+    s.schemaVersion = 31;
+    return s;
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return migrateState(parsed);
+      }
     } catch (e) {}
     return null;
   }
@@ -216,5 +271,5 @@
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   }
 
-  HC3.State = { loadMeta, saveMeta, createState, saveState, loadState, clearSave, createEmptyGrid };
+  HC3.State = { loadMeta, saveMeta, createState, saveState, loadState, migrateState, clearSave, createEmptyGrid };
 })(window);

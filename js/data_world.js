@@ -84,7 +84,7 @@
   // 5 张动态分层搜打撤地图
   const EXTRACT_MAPS = [
     { id: 'hospital', name: '废弃社区医院', stars: 2, minVeh: 0, baseTemp: -24, desc: '碎玻璃遍地易升噪，高产抗生素、缝合包与疫苗箱。', pool: ['antibiotic', 'ibuprofen', 'suture_kit', 'frost_cream', 'bottled_water', 'clue_fragment'], gold: ['vaccine_box', 'anomaly_core', 'amber_fossil'] },
-    { id: 'service_area', name: '冻死的高速服务区', stars: 2, minVeh: 0, baseTemp: -28, desc: '空旷风大掉温极快，高产饼干、罐头、柴油与电池。', pool: ['biscuit', 'pork_can', 'self_heat', 'diesel_can', 'coal_bag', 'smoke_bomb'], gold: ['battery', 'radio_mil', 'hot_braised_rice'] },
+    { id: 'service_area', name: '冻死的高速服务区', stars: 2, minVeh: 0, baseTemp: -28, desc: '空旷风大掉温极快，高产饼干、罐头、柴油与电池。', pool: ['biscuit', 'pork_can', 'self_heat', 'diesel_can', 'coal_bag', 'smoke_bomb', 'cocoa'], gold: ['battery', 'radio_mil', 'hot_braised_rice'] },
     { id: 'cold_chain', name: '封锁的冷链仓库', stars: 3, minVeh: 1, baseTemp: -34, desc: '湿冷刺骨！高产和牛卷、火锅底料、红酒与撬棍。', pool: ['wagyu', 'hotpot_base', 'pork_can', 'red_wine', 'veg_pack', 'heat_pad', 'steel_plate'], gold: ['warm_tube', 'black_box', 'hot_lamb_pot'] },
     { id: 'subway', name: '断电的地铁枢纽', stars: 4, minVeh: 2, baseTemp: -38, desc: '漆黑隧道易踩伏击，高产铜线圈、电路板与武器。', pool: ['copper_coil', 'pcb_board', 'old_microwave', 'keycard', 'flare', 'crowbar', 'cigarette'], gold: ['radio_mil', 'anomaly_core', 'bow'] },
     { id: 'observatory', name: '极寒气象观测站', stars: 5, minVeh: 3, baseTemp: -48, desc: '磁暴与微奇异黑影高频！产出黑匣子、真相核心与髓核。', pool: ['clue_fragment', 'pcb_board', 'battery', 'antibiotic', 'keycard', 'anomaly_core'], gold: ['black_box', 'warm_tube', 'anomaly_core', 'vaccine_box'] }
@@ -113,7 +113,7 @@
     { id: 'lot_core', name: '高纯畸变髓核 ×2', itemId: 'anomaly_core', qty: 2, basePrice: 900, desc: '异能饕餮轴突破与宠物觉醒绝版材料。' },
     { id: 'lot_blackbox', name: '加密气象黑匣子', itemId: 'black_box', basePrice: 850, desc: '直推 35% 寒潮真相进度，价值连城。' },
     { id: 'lot_vaccine', name: '密封冷链疫苗箱', itemId: 'vaccine_box', basePrice: 950, desc: '全城最硬通医疗大金。' },
-    { id: 'lot_bow', name: '军工复合猎弓', itemId: 'bow', basePrice: 520, desc: '极低噪音搜打撤远程利器。' },
+    { id: 'lot_bow', name: '军工复合猎弓', itemId: 'bow', basePrice: 520, desc: '极低噪音远程利器。' },
     { id: 'lot_wagyu', name: '极品雪花和牛 ×2', itemId: 'wagyu', qty: 2, basePrice: 480, desc: '配合火锅底料打出 2.6x 极寒暴击。' }
   ];
 
@@ -127,10 +127,10 @@
 
   // 跨周目记忆天赋
   const LEGACY_PERKS = [
-    { id: 'rich_start', name: '离场黑金', cost: 20, desc: '新局开局额外 +25,000 启动资金。' },
+    { id: 'rich_start', name: '离场黑金', cost: 20, desc: '新局开局额外 +20,000 启动资金。' },
     { id: 'early_clue', name: '既视感残片', cost: 25, desc: '开局自带 20% 寒潮真相线索。' },
     { id: 'warm_door', name: '铁门记忆', cost: 30, desc: '开局安全屋门禁直接升至 T1。' },
-    { id: 'dog_bond', name: '旧日伴侣', cost: 35, desc: '开局免费带着流浪三花猫起步。' },
+    { id: 'dog_bond', name: '旧日伴侣', cost: 35, desc: '开局免费带着雪獒犬伙伴起步。' },
     { id: 'lucky_roll', name: '天命眷顾', cost: 40, desc: '开局异能抽取额外提升稀有觉醒概率。' }
   ];
 
@@ -205,4 +205,66 @@
   HC3.FACTIONS = FACTIONS;
   HC3.LEGACY_PERKS = LEGACY_PERKS;
   HC3.ENDINGS = ENDINGS;
+
+  // 永久解锁职业库（默认普通人；差异在于知识与"能不能做、会不会做"，而非纯数值堆砌）
+  HC3.JOBS = [
+    {
+      id: 'ordinary',
+      name: '普通人',
+      rarity: '默认',
+      tag: '均衡 · 无限可能',
+      desc: '没有专业手艺，但也没有思维定式。啥都不会、啥都普通，也正因如此啥都有可能。',
+      unlockHint: '默认可选',
+      skills: []
+    },
+    {
+      id: 'electrician',
+      name: '老电工',
+      rarity: '常见',
+      tag: '弱电与应急供电',
+      desc: '懂线路、接驳与排查隐患，在断电后依然能让手边的设备亮起来。',
+      unlockHint: '电力升级至 T1 或完成任意一局解锁',
+      skills: [
+        { id: 'bypass_wire', name: '私接应急线', desc: '别人接不了的断网弱电回路。耗 10 精力，强制恢复 +28% 电量（每日1次）' },
+        { id: 'safe_check', name: '电路安全检修', desc: '一眼找出短路与废气隐患。清减 20% CO，恢复 +8 理智（每日1次）' }
+      ]
+    },
+    {
+      id: 'doctor',
+      name: '急诊医生',
+      rarity: '稀有',
+      tag: '急救与毒理判断',
+      desc: '熟悉失温、外伤与中毒处置流程，没药的时候也知道怎么先保住命。',
+      unlockHint: '生存至极寒期(Day 0+)或完成任意一局解锁',
+      skills: [
+        { id: 'triage_care', name: '无药急症处置', desc: '别人不敢动手的清创保温流程。耗 12 精力、8 水分，+22 HP、体温 +1.2℃（每日1次）' },
+        { id: 'toxin_check', name: '中毒辨识排险', desc: '能准确辨识一氧化碳与变质风险。立减 25% CO，恢复 +10 理智（每日1次）' }
+      ]
+    },
+    {
+      id: 'courier',
+      name: '夜班外卖员',
+      rarity: '稀有',
+      tag: '地形与近道情报',
+      desc: '闭着眼都摸得清每一条后巷、车库门和避开人群的时段。',
+      unlockHint: '完成任意一次外出探索或达成结局解锁',
+      skills: [
+        { id: 'shortcut_scout', name: '后巷近道摸粮', desc: '走别人不知道的小路顺回散落补给。耗 12 精力，食物 +12、水分 +12（每日1次）' },
+        { id: 'night_run', name: '错峰跑单周转', desc: '趁楼里没人盯着悄然进出。现金 +¥220，邻里敌意 -8（每日1次）' }
+      ]
+    },
+    {
+      id: 'broker',
+      name: '旧货商 / 线人',
+      rarity: '极稀有',
+      tag: '行规渠道与识谎',
+      desc: '混迹二手圈和消息行，知道东西卖给谁、也听得出谁在说假话。',
+      unlockHint: '获得 2 条以上内鬼线索、解锁黑市或达成结局解锁',
+      skills: [
+        { id: 'gray_market', name: '暗道询价变现', desc: '走私人旧货渠道快速周转闲置品。现金 +¥480（每日1次）' },
+        { id: 'read_lie', name: '套话识谎', desc: '无需塞烟试错，直接拆穿话术漏洞。内鬼线索 +1，邻里敌意 -6（每日1次）' }
+      ]
+    }
+  ];
+
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -39,7 +39,7 @@
       text: '这口沉甸甸的老式铸铁锅蓄热极好，哪怕只用一点点余火，炖出来的土豆牛肉也能热乎到晚上。',
       choices: [
         { label: '开锅养油，当成安全屋核心厨具', apply: { cash: -360, food: 10, hygge: 20, san: 14 } },
-        { label: '顺便买两包方便面今晚试锅', apply: { cash: -420, items: ['instant_noodle'], hygge: 18, hp: 5 } }
+        { label: '顺便买两包方便面今晚试锅', apply: { cash: -420, items: ['self_heat'], hygge: 18, hp: 5 } }
       ]
     },
     {

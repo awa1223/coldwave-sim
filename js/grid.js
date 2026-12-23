@@ -84,18 +84,21 @@
     return grid.items.find(i => i.id === defId) || null;
   }
 
-  function countItem(state, defId) {
+  function countItem(state, defId, optGrids) {
     let n = 0;
-    for (const g of [state.bag, state.pocket, state.stash]) {
-      n += g.items.filter(i => i.id === defId).length;
+    const grids = (optGrids || [state.bag, state.pocket, state.stash]).filter(Boolean);
+    for (const g of grids) {
+      if (g && Array.isArray(g.items)) {
+        n += g.items.filter(i => i.id === defId).length;
+      }
     }
     return n;
   }
 
-  function consumeItem(state, defId, qty) {
+  function consumeItem(state, defId, qty, optGrids) {
     let left = qty || 1;
-    const grids = [state.bag, state.stash, state.pocket];
-    if (countItem(state, defId) < left) return false;
+    const grids = (optGrids || [state.bag, state.stash, state.pocket]).filter(Boolean);
+    if (countItem(state, defId, grids) < left) return false;
     for (const g of grids) {
       while (left > 0) {
         const it = findByDefId(g, defId);
@@ -128,15 +131,18 @@
     removeByUid(fromGrid, uid);
     added.cond = item.cond;
     added.frozen = item.frozen;
+    added.spoiled = item.spoiled;
     return true;
   }
 
   function autoPack(state, grid) {
+    const backupItems = grid.items.map(i => ({ ...i }));
+    const backupCells = grid.cells.map(row => row.slice());
     const snapshot = grid.items.map(i => ({ id: i.id, cond: i.cond, frozen: i.frozen, spoiled: i.spoiled }));
     // 大件优先排序
     snapshot.sort((a, b) => {
       const da = getDef(a.id), db = getDef(b.id);
-      return (db.w * db.h) - (da.w * da.h);
+      return ((db ? db.w * db.h : 1) - (da ? da.w * da.h : 1));
     });
     grid.items = [];
     grid.cells = Array.from({ length: grid.rows }, () => Array(grid.cols).fill(null));
@@ -151,7 +157,12 @@
         overflow++;
       }
     }
-    return { packed: snapshot.length - overflow, overflow };
+    if (overflow > 0) {
+      grid.items = backupItems;
+      grid.cells = backupCells;
+      return { packed: backupItems.length, overflow, reverted: true };
+    }
+    return { packed: snapshot.length, overflow: 0 };
   }
 
   function getWeight(grid) {
@@ -217,6 +228,8 @@
 
   // 智能保温整理：热源优先居中靠前，怕冻物资紧邻热源排放
   function smartPackWarm(state, grid) {
+    const backupItems = grid.items.map(i => ({ ...i }));
+    const backupCells = grid.cells.map(row => row.slice());
     const snapshot = grid.items.map(i => ({ id: i.id, cond: i.cond, frozen: i.frozen, spoiled: i.spoiled }));
     const rank = id => {
       const d = getDef(id);
@@ -244,8 +257,14 @@
         overflow++;
       }
     }
+    if (overflow > 0) {
+      grid.items = backupItems;
+      grid.cells = backupCells;
+      const tmBack = getThermalMap(grid);
+      return { packed: backupItems.length, overflow, reverted: true, warmed: tmBack.warmedUids.size, coldRisk: tmBack.coldRiskUids.size };
+    }
     const tm = getThermalMap(grid);
-    return { packed: snapshot.length - overflow, overflow, warmed: tm.warmedUids.size, coldRisk: tm.coldRiskUids.size };
+    return { packed: snapshot.length, overflow: 0, warmed: tm.warmedUids.size, coldRisk: tm.coldRiskUids.size };
   }
 
   HC3.Grid = {

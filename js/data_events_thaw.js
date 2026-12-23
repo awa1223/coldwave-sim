@@ -47,7 +47,7 @@
       title: '社区药店补货前的冻伤膏余盒',
       text: '你在货架最里侧翻到几支未拆封的强效防冻裂护手霜和医用暖贴，保质期长、体积小，塞背包毫不占地方。',
       choices: [
-        { label: '稳妥配齐基础外伤与防冻包', apply: { cash: -320, items: ['medkit'], hp: 8, san: 10 } },
+        { label: '稳妥配齐基础外伤与防冻包', apply: { cash: -320, items: ['suture_kit'], hp: 8, san: 10 } },
         { label: '买几片暖贴随时贴在靴底护脚', apply: { cash: -180, roomTemp: 1, hygge: 16, hp: 5 } }
       ]
     },

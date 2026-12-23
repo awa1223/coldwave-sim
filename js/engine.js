@@ -41,7 +41,10 @@
 
   function computeTemp(s) {
     const cause = HC3.CAUSES.find(c => c.id === s.causeId) || HC3.CAUSES[0];
-    if (s.day < 0) return Math.round(2 - (s.day + 7) * 0.8);
+    if (s.day < 0) {
+      const preWave = Math.sin(s.day * 0.45) * 1.5;
+      return Math.round(clamp(Math.abs(s.day) * 0.16 + preWave, -2, 22));
+    }
     // 阶梯降温曲线：Day 0 = -15，Day 15 = -48，Day 30+ = -68 附近波动
     const base = -16 + s.day * cause.tempSlope * 0.78;
     const wave = Math.sin(s.day * 0.7) * 4;
@@ -63,9 +66,12 @@
 
   // 筹备期：零售购买
   function buyItem(s, itemId) {
+    if (s.phase !== 'prep') return { ok: false, msg: '极寒降临后常规零售商店已关闭。' };
     const def = HC3.ITEMS[itemId];
     if (!def) return { ok: false, msg: '商品不存在。' };
-    const price = getPrice(s, def.value);
+    const stock = (HC3.SHOP_STOCK || []).find(x => (typeof x === 'string' ? x : x.id) === itemId);
+    const basePrice = (stock && typeof stock === 'object' && stock.price != null) ? stock.price : def.value;
+    const price = getPrice(s, basePrice);
     if (s.cash < price) return { ok: false, msg: '现金不足。' };
     const placed = HC3.Grid.addSmart(s, itemId);
     if (!placed) return { ok: false, msg: '背包与仓库空间都已满！请先整理或食用。' };
@@ -89,9 +95,15 @@
     s.heat = clamp(s.heat + (hasDiscount(s) ? Math.ceil(ord.heat * 0.65) : ord.heat), 0, 100);
     s.bulkBought.push(orderId);
     s.psychStats.bulkOrders++;
+    const totalQty = ord.qty || 1;
     let added = 0;
-    for (let i = 0; i < (ord.qty || 1); i++) {
+    for (let i = 0; i < totalQty; i++) {
       if (HC3.Grid.addSmart(s, ord.itemId)) added++;
+    }
+    if (added < totalQty) {
+      const unitRefund = Math.round(price / totalQty);
+      s.cash += unitRefund * (totalQty - added);
+      log(s, 'warn', `⚠️ 仓库空间不足，${totalQty - added} 份未交付已自动折返 ¥${unitRefund * (totalQty - added)}。`);
     }
     s.san = clamp(s.san + 12, 0, 100);
     s.hygge = clamp(s.hygge + 16, 0, 100);
@@ -164,27 +176,40 @@
     if (act.minLife && s.bunker.life < act.minLife) {
       return { ok: false, msg: `需要生活与享受线达到 T${act.minLife}。` };
     }
-    if (act.item && !HC3.Grid.consumeItem(s, act.item, 1)) {
-      return { ok: false, msg: `缺少消耗品：${(HC3.ITEMS[act.item] || {}).name || act.item}` };
+    if (act.minHeat && s.bunker.heat < act.minHeat) {
+      return { ok: false, msg: `需要供暖线达到 T${act.minHeat}。` };
     }
     const pwrCost = act.power || 4;
     if (s.battery < pwrCost) return { ok: false, msg: '蓄电池电量不足。' };
+    const waterCost = act.water || 0;
+    if (waterCost > 0 && (s.water || 0) < waterCost) return { ok: false, msg: `饮水不足 ${waterCost}。` };
+    if (act.item) {
+      const pool = Array.isArray(act.item) ? act.item : [act.item];
+      const picked = pool.find(id => HC3.Grid.consumeItem(s, id, 1));
+      if (!picked) {
+        const names = pool.map(id => (HC3.ITEMS[id] || {}).name || id).join('/');
+        return { ok: false, msg: `缺少消耗品：${names}` };
+      }
+    }
     s.battery = clamp(s.battery - pwrCost, 0, s.maxBattery);
+    if (waterCost > 0) s.water = clamp(s.water - waterCost, 0, 100);
     s.luxuryDoneToday.push(actId);
 
     const mult = getContrastMultiplier(s);
     const sanGain = Math.round(act.san * mult);
-    const hygGain = Math.round(act.hygge * mult);
     s.san = clamp(s.san + sanGain, 0, 100);
-    s.hygge = clamp(s.hygge + hygGain, 0, 100);
-    s.energy = clamp(s.energy + 10, 0, s.maxEnergy);
+    s.hygge = s.san;
+    if (act.temp) s.bodyTemp = clamp(+(s.bodyTemp + act.temp).toFixed(1), 28, 37.6);
+    if (act.wet) s.wet = clamp((s.wet || 0) + act.wet, 0, 100);
+    if (act.hp) s.hp = clamp(s.hp + act.hp, 0, s.maxHp);
+    s.energy = clamp(s.energy + (act.ap ? act.ap * 8 : 10), 0, s.maxEnergy);
     s.psychStats.hyggeStreak++;
     if (mult >= 1.5) {
       s.psychStats.contrastPeaks++;
       s.psychStats.maxContrast = Math.max(s.psychStats.maxContrast, mult);
     }
-    log(s, 'hygge', `✨ 门外 ${s.outTemp}℃ 地狱，门内 ${s.roomTemp}℃ 天堂！享受【${act.name}】（反差 ${mult}x：理智 +${sanGain}，幸福 +${hygGain}）。`);
-    return { ok: true, act, mult, sanGain, hygGain };
+    log(s, 'hygge', `✨ 门外 ${s.outTemp}℃、门内 ${s.roomTemp}℃！享受【${act.name}】（温差倍率 ${mult}x：SAN值 +${sanGain}）。`);
+    return { ok: true, act, mult, sanGain, hygGain: sanGain };
   }
 
   // 使用背包/仓库物品
@@ -196,7 +221,7 @@
     if (!def) return { ok: false };
 
     if (def.id === 'clue_fragment' || def.id === 'black_box') {
-      const gain = def.id === 'black_box' ? 28 : 16;
+      const gain = def.clue || (def.id === 'black_box' ? 35 : 15);
       s.causeProgress = clamp(s.causeProgress + gain, 0, 100);
       HC3.Grid.removeByUid(grid, uid);
       if (s.causeProgress >= 100 && !s.causeRevealed) {
@@ -218,6 +243,13 @@
       return { ok: true, def };
     }
 
+    if (def.cat === 'energy' && (def.fuel || def.power)) {
+      if (def.fuel) s.fuel = clamp((s.fuel || 0) + def.fuel, 0, 99);
+      if (def.power) s.battery = clamp((s.battery || 0) + def.power, 0, s.maxBattery || 100);
+      HC3.Grid.removeByUid(grid, uid);
+      log(s, 'use', `⛽ 补充【${def.name}】${def.fuel ? `（燃料 +${def.fuel}）` : ''}${def.power ? `（电量 +${def.power}%）` : ''}。`);
+      return { ok: true, def };
+    }
     if (!['food', 'luxury', 'med'].includes(def.cat)) {
       return { ok: false, msg: '该物品为工具或材料，可在升级/工作台/外勤中使用。' };
     }
@@ -229,7 +261,7 @@
     if (def.san) s.san = clamp(s.san + Math.round(def.san * mult), 0, 100);
     if (def.hygge) s.hygge = clamp(s.hygge + Math.round(def.hygge * mult), 0, 100);
     if (def.temp) s.bodyTemp = clamp(+(s.bodyTemp + def.temp).toFixed(1), 28, 37.6);
-    if (def.wet) s.wet = clamp(s.wet + def.wet, 0, 100);
+    if (def.wet) s.wet = clamp((s.wet || 0) + def.wet, 0, 100);
     if (def.cat === 'luxury' && mult >= 1.5) {
       s.psychStats.contrastPeaks++;
       s.psychStats.maxContrast = Math.max(s.psychStats.maxContrast, mult);
@@ -244,6 +276,12 @@
   function craftRecipe(s, recipeId) {
     const rec = HC3.RECIPES.find(r => r.id === recipeId);
     if (!rec) return { ok: false };
+    const reqMap = rec.require || {};
+    for (const [id, qty] of Object.entries(reqMap)) {
+      if (HC3.Grid.countItem(s, id) < qty) {
+        return { ok: false, msg: `需要持有设备：${(HC3.ITEMS[id] || {}).name || id} ×${qty}` };
+      }
+    }
     const needMap = rec.need || rec.in || {};
     const engCost = rec.energy || 10;
     for (const [id, qty] of Object.entries(needMap)) {
@@ -251,8 +289,14 @@
         return { ok: false, msg: `缺少材料：${(HC3.ITEMS[id] || {}).name || id} ×${qty}` };
       }
     }
+    if (rec.waterCost && (s.water || 0) < rec.waterCost) return { ok: false, msg: `饮水不足 ${rec.waterCost}。` };
+    if (rec.powerCost && (s.battery || 0) < rec.powerCost) return { ok: false, msg: `电量不足 ${rec.powerCost}%。` };
+    if (rec.fuelCost && (s.fuel || 0) < rec.fuelCost) return { ok: false, msg: `燃料不足 ${rec.fuelCost}。` };
     if (s.energy < engCost) return { ok: false, msg: '精力不足。' };
     s.energy -= engCost;
+    if (rec.waterCost) s.water = clamp(s.water - rec.waterCost, 0, 100);
+    if (rec.powerCost) s.battery = clamp(s.battery - rec.powerCost, 0, s.maxBattery);
+    if (rec.fuelCost) s.fuel = Math.max(0, s.fuel - rec.fuelCost);
     for (const [id, qty] of Object.entries(needMap)) {
       HC3.Grid.consumeItem(s, id, qty);
     }
@@ -268,6 +312,12 @@
     if (rec.bonus && Math.random() < rec.bonus.chance) HC3.Grid.addSmart(s, rec.bonus.id);
     if (rec.battery) s.battery = clamp(s.battery + rec.battery, 0, s.maxBattery);
     if (rec.noise) s.noise = clamp(s.noise + rec.noise, 0, 100);
+    if (rec.food) s.food = clamp((s.food || 0) + rec.food, 0, 100);
+    if (rec.waterGain) s.water = clamp((s.water || 0) + rec.waterGain, 0, 100);
+    if (rec.powerGain) s.battery = clamp((s.battery || 0) + rec.powerGain, 0, 100);
+    if (rec.fuelGain) s.fuel = clamp((s.fuel || 0) + rec.fuelGain, 0, 100);
+    if (rec.temp) s.bodyTemp = clamp((s.bodyTemp || 36.5) + rec.temp, 30, 38.5);
+    if (rec.tempGain) s.roomTemp = clamp((s.roomTemp || 18) + rec.tempGain, -20, 32);
     if (rec.san) s.san = clamp(s.san + rec.san, 0, 100);
     if (rec.hygge) s.hygge = clamp(s.hygge + rec.hygge, 0, 100);
     const warmCraft = s.roomTemp >= 20;
@@ -335,7 +385,10 @@
   // 业主群动作：潜水装穷 / 发火锅破防 / 贿赂套内鬼
   function groupAction(s, act) {
     const phaseKey = s.phase === 'prep' ? 'early' : s.phase;
+    s.groupDoneToday = Array.isArray(s.groupDoneToday) ? s.groupDoneToday : [];
     if (act === 'lurk') {
+      if (s.groupDoneToday.includes('lurk')) return { ok: false, msg: '今天已经装穷过了，再哭穷大家要起疑了。' };
+      s.groupDoneToday.push('lurk');
       s.neighborHate = clamp(s.neighborHate - 14, 0, 100);
       s.san = clamp(s.san + 4, 0, 100);
       s.chatLog.unshift({ who: '你（装穷）', msg: '我家也快冻僵了，连热水都没得喝，大家撑住啊。' });
@@ -343,8 +396,10 @@
       return { ok: true };
     }
     if (act === 'flex') {
+      if (s.groupDoneToday.includes('flex')) return { ok: false, msg: '今天已经发图破防过一次啦。' };
       const luxuryFood = ['hot_lamb_pot', 'hot_roast_duck', 'hot_braised_rice', 'wagyu', 'hotpot_base'].find(id => HC3.Grid.countItem(s, id) > 0);
       if (!luxuryFood) return { ok: false, msg: '背包或仓库里需要有热食/火锅/和牛才能发图破防！' };
+      s.groupDoneToday.push('flex');
       const name = HC3.ITEMS[luxuryFood].name;
       s.neighborHate = clamp(s.neighborHate + 16, 0, 100);
       const mult = getContrastMultiplier(s);
@@ -380,12 +435,18 @@
       return { ok: true };
     }
     if (act === 'flash_trade') {
+      if (s.flashTradeDoneToday) return { ok: false, msg: '今天黑市快闪交易已打烊，明天再来。' };
+      if ((s.energy || 0) < 10) return { ok: false, msg: '精力不足 10。' };
       if (!HC3.Grid.consumeItem(s, 'pork_can', 1) && !HC3.Grid.consumeItem(s, 'biscuit', 1)) {
         return { ok: false, msg: '快闪换物需要多余罐头或饼干 1 份。' };
       }
-      const gain = 1800 + Math.round(Math.random() * 1400);
+      s.energy -= 10;
+      s.flashTradeDoneToday = true;
+      const multPhase = s.phase === 'prep' ? 0.16 : s.phase === 'early' ? 0.45 : 1.0;
+      const gain = Math.round((480 + Math.random() * 420) * multPhase);
       s.cash += gain;
-      s.san = clamp(s.san + 8, 0, 100);
+      s.neighborHate = clamp((s.neighborHate || 0) + 4, 0, 100);
+      s.san = clamp(s.san + 5, 0, 100);
       s.psychStats.flashTrades = (s.psychStats.flashTrades || 0) + 1;
       if (Math.random() < 0.35) s.auctionUnlocked = true;
       s.chatLog.unshift({ who: '匿名买家', msg: `货已收，转账 ¥${gain}，下回有好东西还私我！` });
@@ -446,7 +507,16 @@
     s.auctionBought.push(lotId);
     s.psychStats.auctionWins = (s.psychStats.auctionWins || 0) + 1;
     const qty = lot.qty || 1;
-    for (let q = 0; q < qty; q++) HC3.Grid.addSmart(s, lot.itemId || lot.item);
+    let aucAdded = 0;
+    for (let q = 0; q < qty; q++) {
+      if (HC3.Grid.addSmart(s, lot.itemId || lot.item)) aucAdded++;
+    }
+    if (aucAdded === 0) {
+      s.cash += price;
+      s.auctionBought = s.auctionBought.filter(x => x !== lotId);
+      s.psychStats.auctionWins = Math.max(0, (s.psychStats.auctionWins || 1) - 1);
+      return { ok: false, msg: '背包与仓库空间已满，拍卖成交已退回现金。' };
+    }
     s.san = clamp(s.san + (rivalBid ? 16 : 10), 0, 100);
     if (rivalBid) {
       s.hygge = clamp(s.hygge + 8, 0, 100);
@@ -460,6 +530,22 @@
 
   // 事件触发与选项结算
   function drawEvent(s, rng) {
+    // 重生者记忆锚点：下一局在对应阶段必定重演选定事件
+    if (s.anchoredEvent && !s.anchoredEvent.triggered) {
+      const ancEv = (HC3.EVENTS || []).find(ev => ev.id === s.anchoredEvent.id);
+      if (ancEv && (!ancEv.phase || ancEv.phase === s.phase)) {
+        s.anchoredEvent.triggered = true;
+        try {
+          const meta = HC3.State.loadMeta();
+          if (meta && meta.anchoredEvent && meta.anchoredEvent.id === ancEv.id) {
+            meta.anchoredEvent = null;
+            HC3.State.saveMeta(meta);
+          }
+        } catch (_) {}
+        log(s, 'ab', `【预知应验】「${ancEv.title}」如你记忆中那样准时发生了。`);
+        return ancEv;
+      }
+    }
     const r = rng || Math.random;
     const candidates = HC3.EVENTS.filter(ev => {
       if (ev.unique && s.seenEvents.includes(ev.id)) return false;
@@ -520,7 +606,7 @@
     }
     if (ap.roomTemp) s.roomTemp = clamp(s.roomTemp + ap.roomTemp, -15, 29);
     if (ap.co) s.co = clamp(s.co + ap.co, 0, 100);
-    if (ap.wet) s.wet = clamp(s.wet + ap.wet, 0, 100);
+    if (ap.wet) s.wet = clamp((s.wet || 0) + ap.wet, 0, 100);
     if (ap.strange) s.strange = clamp(s.strange + ap.strange, 0, 100);
     if (ap.neighborHate) s.neighborHate = clamp(s.neighborHate + ap.neighborHate, 0, 100);
     if (ap.doorArmor) s.doorArmor = clamp(s.doorArmor + ap.doorArmor, 0, s.doorMaxArmor);
@@ -530,6 +616,14 @@
     if (ap.removeItem) HC3.Grid.consumeItem(s, ap.removeItem, 1);
     if (ap.items) ap.items.forEach(id => HC3.Grid.addSmart(s, id));
     if (ap.flag) s.flags[ap.flag] = true;
+    if (ap.flags && typeof ap.flags === 'object') {
+      for (const [fk, fv] of Object.entries(ap.flags)) s.flags[fk] = fv;
+    }
+    if (ap.reputation) {
+      s.factions = s.factions || { shield: 0, hearth: 10, wolf: 0, zero: 0 };
+      s.factions.hearth = clamp((s.factions.hearth || 0) + ap.reputation, -50, 100);
+      s.neighborHate = clamp((s.neighborHate || 0) - Math.round(ap.reputation * 0.4), 0, 100);
+    }
     if (ap.causeProgress) s.causeProgress = clamp(s.causeProgress + ap.causeProgress, 0, 100);
     if (ev.reqFlag) s.psychStats.sequelHits = (s.psychStats.sequelHits || 0) + 1;
     if (ev.causeId) s.psychStats.causeEventHits = (s.psychStats.causeEventHits || 0) + 1;
@@ -554,21 +648,36 @@
   function nextDay(s, rng) {
     if (s.gameOver) return { ok: false, msg: '本局已结束。' };
     if (s.currentEvent) return { ok: false, msg: '请先处理当前事件！' };
-    if (s.extract) return { ok: false, msg: '外勤搜打撤尚未撤离！' };
+    if (s.extract) return { ok: false, msg: '外出探索尚未撤离！' };
     const r = rng || Math.random;
 
     s.day++;
     s.phase = getPhase(s.day);
     s.outTemp = computeTemp(s);
     s.luxuryDoneToday = [];
+    s.jobSkillsUsedToday = [];
+    s.cookSimpleCountToday = 0;
+    s.flashTradeDoneToday = false;
+    s.groupDoneToday = [];
     s.energy = s.maxEnergy;
 
+
     const bk = getBunkerStats(s);
-    // 室内热力学
+    // 室内热力学 + 柴油燃料真实取暖消耗（有燃料加温护盘，无燃料且低电真正骤降）
     const powerMul = s.powerLvl === 'L3' ? 1.55 : s.powerLvl === 'L2' ? 1.25 : 0.7;
     const sealRatio = clamp(0.28 + bk.insul * 0.016, 0.28, 0.94);
     const ambientLoss = (s.outTemp - 18) * (1 - sealRatio);
-    const heatGain = 8 + bk.heatOut * powerMul * 1.25;
+    let fuelTempMod = 0;
+    if (s.day > 0 && s.outTemp < -10) {
+      if ((s.fuel || 0) > 0 && (s.powerLvl === 'L2' || s.powerLvl === 'L3' || (s.roomTemp || 16) < 16)) {
+        s.fuel = Math.max(0, s.fuel - 1);
+        fuelTempMod = 3;
+      } else if ((s.fuel || 0) <= 0 && (s.battery || 0) < 25) {
+        fuelTempMod = -3;
+        log(s, 'warn', '⛽ 燃料耗尽且电量偏低，室内温度骤降！');
+      }
+    }
+    const heatGain = 8 + bk.heatOut * powerMul * 1.25 + fuelTempMod;
     const rawTarget = 18 + ambientLoss + heatGain;
     s.roomTemp = Math.round(clamp(rawTarget, s.outTemp + 8, 27));
     if (s.day < 0) s.roomTemp = Math.max(20, s.roomTemp);
@@ -581,12 +690,18 @@
       log(s, 'warn', '⚠️ 蓄电池耗尽，自动切回 L1 最低保命功耗！');
     }
 
-    // 饮食与体温
-    s.food = clamp(s.food - 6, 0, 100);
-    s.water = clamp(s.water - 7, 0, 100);
+    // 饮食与体温（筹备期城市正常运转，不出现灾前饿死）
+    if (s.day < 0) {
+      s.food = clamp(Math.max(s.food, 85), 0, 100);
+      s.water = clamp(Math.max(s.water, 85), 0, 100);
+      s.battery = clamp(Math.max(s.battery, 60), 0, s.maxBattery);
+    } else {
+      s.food = clamp(s.food - 6, 0, 100);
+      s.water = clamp(s.water - 7, 0, 100);
+    }
     const coVent = s.bunker.heat >= 2 ? 16 : (s.bunker.life >= 1 ? 12 : 8);
     s.co = clamp(s.co + bk.coRisk - coVent, 0, 100);
-    s.wet = clamp(s.wet - 15, 0, 100);
+    s.wet = clamp((s.wet || 0) - 15, 0, 100);
 
     if (s.roomTemp >= 16) {
       s.bodyTemp = clamp(+(s.bodyTemp + 0.8).toFixed(1), 28, 37.0);
@@ -603,8 +718,10 @@
     if (s.mutation >= 75) { s.san = Math.max(0, s.san - 6); }
     if (s.roomTemp < 6) { s.san = Math.max(0, s.san - 5); }
 
-    // 门外舒适感与宠物被动
-    s.hygge = clamp(s.hygge + Math.round(bk.hyggeBonus * 0.25) + (s.roomTemp >= 22 ? 3 : 0) - (s.roomTemp < 10 ? 8 : 2), 0, 100);
+    // 舒适度并入 SAN值（幸福指数与 SAN值合并）
+    const comfortDelta = Math.round(bk.hyggeBonus * 0.15) + (s.roomTemp >= 22 ? 2 : 0) - (s.roomTemp < 10 ? 4 : 0);
+    s.san = clamp(s.san + comfortDelta, 0, 100);
+    s.hygge = s.san;
     if (s.pet) {
       s.san = clamp(s.san + (s.pet.awakened ? 8 : 5), 0, 100);
       s.neighborHate = clamp(s.neighborHate - (s.pet.awakened ? 5 : 2), 0, 100);
@@ -619,7 +736,7 @@
           s.san = clamp(s.san + 6, 0, 100);
           log(s, 'ok', `🐾 【觉醒技】${s.pet.name}凝视窗外极光，真相破译 +2%，理智 +6。`);
         } else {
-          s.roomTemp = +(s.roomTemp + 2).toFixed(1);
+          s.roomTemp = Math.min(27, +(s.roomTemp + 2).toFixed(1));
           s.hygge = clamp(s.hygge + 6, 0, 100);
           log(s, 'ok', `🐾 【觉醒技】${s.pet.name}伏在门前暖炉旁守夜，室内体感 +2℃，幸福 +6。`);
         }
@@ -640,7 +757,7 @@
         s.san = clamp(s.san + 10, 0, 100);
         log(s, 'bunker', '🛡️ 门外陷阱成功吓退了夜间窥伺的恶邻！');
       } else {
-        const dmg = Math.max(5, 22 - Math.round(bk.def * 0.1));
+        const dmg = Math.max(3, Math.round(22 - Math.round(bk.def * 0.1)));
         s.doorArmor = clamp(s.doorArmor - dmg, 0, s.doorMaxArmor);
         s.san = clamp(s.san - 6, 0, 100);
         log(s, 'warn', `⚠️ 恶邻夜间砸门！防爆门耐久 -${dmg}。`);
@@ -652,7 +769,8 @@
       s.auctionUnlocked = true;
       log(s, 'social', '🎭 业主群神秘小窗甩来一张漆黑请柬：地下蒙面拍卖会已为你解锁！');
     }
-    if (!s.molePurged && s.day >= 10 && s.neighborHate >= 50 && r() < 0.12) {
+    const moleChance = 0.12;
+    if (!s.molePurged && s.day >= 10 && s.neighborHate >= 50 && r() < moleChance) {
       if (s.pet && s.pet.awakened) {
         s.moleClue = clamp(s.moleClue + 1, 0, 4);
         s.psychStats.slapMoments++;
@@ -700,6 +818,7 @@
   // 结局判定与元进度折算
   function checkEnding(s) {
     if (s.gameOver) return;
+    s.hygge = s.san;
     let endId = null;
     if (s.hp <= 0 || s.bodyTemp <= 29.0) endId = 'freeze_fail';
     else if (s.san <= 0) endId = 'san_break';
@@ -756,22 +875,25 @@
   function meltSnow(s) {
     if (s.energy < 10) return { ok: false, msg: '精力不足。' };
     s.energy -= 10;
-    s.water = clamp(s.water + 28, 0, 100);
-    s.co = clamp(s.co + (s.bunker.heat >= 2 ? 2 : 5), 0, 100);
+    s.water = clamp(s.water + 22, 0, 100);
+    s.hygge = clamp((s.hygge || 0) - 2, 0, 100);
+    s.co = clamp((s.co || 0) + (s.bunker && s.bunker.heat >= 2 ? 2 : 5), 0, 100);
     s.san = clamp(s.san + 2, 0, 100);
-    log(s, 'craft', '💧 室内烧融积雪过滤沉淀，饮水 +28。');
+    log(s, 'craft', '💧 室内烧融积雪过滤沉淀，饮水 +22。');
     return { ok: true };
   }
 
   // 室内简易热食（消耗少量电力保底回饱食与体温）
   function cookSimple(s) {
+    if ((s.cookSimpleCountToday || 0) >= 2) return { ok: false, msg: '今天已简易开火 2 次，再熬糊弄汤太耗心神了。' };
     if (s.energy < 12) return { ok: false, msg: '精力不足。' };
     if (s.battery < 4) return { ok: false, msg: '电量不足 4%。' };
+    s.cookSimpleCountToday = (s.cookSimpleCountToday || 0) + 1;
     s.energy -= 12;
     s.battery = clamp(s.battery - 4, 0, s.maxBattery);
     s.food = clamp(s.food + 22, 0, 100);
     s.bodyTemp = clamp(+(s.bodyTemp + 0.5).toFixed(1), 28, 37.4);
-    s.hygge = clamp(s.hygge + 4, 0, 100);
+    s.hygge = clamp(s.hygge - 2, 0, 100);
     log(s, 'craft', '🍲 开火热了锅杂粮浓汤，饱食 +22，全身暖洋洋。');
     return { ok: true };
   }
@@ -789,11 +911,181 @@
     return { ok: true, perk };
   }
 
+  // 未来 N 天寒潮预报（Frostpunk 损失厌恶前瞻张力）
+  function getWeatherForecast(s, count) {
+    const n = count || 5;
+    const out = [];
+    for (let i = 1; i <= n; i++) {
+      const d = (s.day || 0) + i;
+      const ph = getPhase(d);
+      const est = Math.round(computeTemp({ ...s, day: d }));
+      let tag = '寒潮推进';
+      if (d === 0) tag = '⚠️ 极寒降临';
+      else if (d === 7 || d === 17 || d === 29) tag = '❄️ 极涡骤降';
+      else if (d % 9 === 0 && d > 0) tag = '⚡ 电网波谷';
+      out.push({ day: d, temp: est, phase: ph, tag });
+    }
+    return out;
+  }
+
+  // 蓄电池与随身电源充电（市电快充 / 手摇应急 / 燃油发电 / 电池包直充）
+  function chargeBattery(s, method) {
+    if (s.gameOver) return { ok: false, msg: '本局已结束' };
+    const maxBat = s.maxBattery || 100;
+    if ((s.battery || 0) >= maxBat) return { ok: false, msg: '蓄电池已满电，无需继续充电！' };
+    const ph = s.phase || 'prep';
+    const powerLv = (s.bunker && s.bunker.power) || 0;
+
+    if (method === 'grid') {
+      if (ph !== 'prep' && ph !== 'early') {
+        return { ok: false, msg: '公网电力已中断，请改用手摇、燃油发电或电池包！' };
+      }
+      const cost = ph === 'prep' ? 80 : 160;
+      if ((s.cash || 0) < cost) return { ok: false, msg: `电费不足（需 ¥${cost}）` };
+      if ((s.energy || 0) < 5) return { ok: false, msg: '精力不足（需 5 精力）' };
+      s.cash -= cost;
+      s.energy = Math.max(0, (s.energy || 0) - 5);
+      const gain = 35;
+      s.battery = clamp((s.battery || 0) + gain, 0, maxBat);
+      log(s, 'ok', `🔌 市电快充完成：电量 +${gain}%（支出 ¥${cost}）`);
+      return { ok: true, gain, msg: `市电快充完成，电量 +${gain}%` };
+    }
+
+    if (method === 'crank') {
+      if ((s.energy || 0) < 18) return { ok: false, msg: '精力不足（手摇发电需 18 精力）' };
+      s.energy = Math.max(0, (s.energy || 0) - 18);
+      const gain = powerLv >= 2 ? 22 : 15;
+      s.battery = clamp((s.battery || 0) + gain, 0, maxBat);
+      log(s, 'ok', `⚡ 手摇应急发电完成：消耗 18 精力，电量 +${gain}%`);
+      return { ok: true, gain, msg: `手摇发电完成，电量 +${gain}%` };
+    }
+
+    if (method === 'fuel_gen') {
+      if ((s.fuel || 0) < 1) return { ok: false, msg: '燃料不足（需 1 桶燃料）' };
+      s.fuel = Math.max(0, (s.fuel || 0) - 1);
+      const gain = 45;
+      s.battery = clamp((s.battery || 0) + gain, 0, maxBat);
+      s.co = clamp((s.co || 0) + 6, 0, 100);
+      log(s, 'warn', `⛽ 燃油发电机运转：电量 +${gain}%，消耗 1 桶燃料（CO +6%，注意通风）`);
+      return { ok: true, gain, msg: `燃油发电完成，电量 +${gain}%（CO +6%）` };
+    }
+
+    if (method === 'battery_item') {
+      if (!HC3.Grid || HC3.Grid.countItem(s, 'battery') < 1) {
+        return { ok: false, msg: '背包或仓库中没有蓄电电池包' };
+      }
+      HC3.Grid.consumeItem(s, 'battery', 1);
+      const gain = 30;
+      s.battery = clamp((s.battery || 0) + gain, 0, maxBat);
+      log(s, 'ok', `🔋 接入备用电池包：电量 +${gain}%`);
+      return { ok: true, gain, msg: `已接入电池包，电量 +${gain}%` };
+    }
+
+    return { ok: false, msg: '未知的充电方式' };
+  }
+
+  // 职业永久解锁判定（游玩一次满足条件即可解锁，后续永久可选）
+  function checkUnlockJobs(s) {
+    if (!HC3.State || !HC3.State.loadMeta) return [];
+    const meta = HC3.State.loadMeta();
+    if (!Array.isArray(meta.unlockedJobs)) meta.unlockedJobs = ['ordinary'];
+    const unlockedNow = [];
+    const tryUnlock = (id, label) => {
+      if (!meta.unlockedJobs.includes(id)) {
+        meta.unlockedJobs.push(id);
+        unlockedNow.push(label);
+        log(s, 'ab', `【新职业记忆解锁】「${label}」已永久加入可选职业！`);
+      }
+    };
+    if ((s.bunker && s.bunker.power >= 1) || s.gameOver) tryUnlock('electrician', '老电工');
+    if (s.day >= 0 || s.gameOver) tryUnlock('doctor', '急诊医生');
+    if (((s.psychStats && s.psychStats.extractWins) || 0) >= 1 || s.gameOver) tryUnlock('courier', '夜班外卖员');
+    if ((s.moleClue || 0) >= 2 || s.auctionUnlocked || s.gameOver) tryUnlock('broker', '旧货商 / 线人');
+    if (unlockedNow.length) HC3.State.saveMeta(meta);
+    return unlockedNow;
+  }
+
+  // 职业知识技能（差异在于"能不能做、会不会做"，非纯数值加成）
+  function useJobSkill(s, skillId) {
+    if (s.gameOver) return { ok: false, msg: '本局已结束' };
+    if (!Array.isArray(s.jobSkillsUsedToday)) s.jobSkillsUsedToday = [];
+    if (s.jobSkillsUsedToday.includes(skillId)) {
+      return { ok: false, msg: '今日已使用过该专业技能，明天再试。' };
+    }
+    const job = (HC3.JOBS || []).find(j => j.id === s.jobId) || (HC3.JOBS || [])[0];
+    if (!job || !(job.skills || []).some(sk => sk.id === skillId)) {
+      return { ok: false, msg: '当前职业不掌握这项专业知识。' };
+    }
+    if (skillId === 'bypass_wire') {
+      if ((s.energy || 0) < 10) return { ok: false, msg: '精力不足（需 10 精力）' };
+      s.energy = Math.max(0, s.energy - 10);
+      s.battery = clamp((s.battery || 0) + 28, 0, s.maxBattery || 100);
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '⚡【老电工·私接应急线】绕开故障节点拼出弱电回路，电量 +28%。');
+      return { ok: true, msg: '应急接驳成功，电量 +28%' };
+    }
+    if (skillId === 'safe_check') {
+      s.co = clamp((s.co || 0) - 20, 0, 100);
+      s.san = clamp((s.san || 0) + 8, 0, 100);
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '🛠️【老电工·电路安全检修】排除了短路与废气隐患，CO -20%，理智 +8。');
+      return { ok: true, msg: '安全检修完成：CO -20%，理智 +8' };
+    }
+    if (skillId === 'triage_care') {
+      if ((s.energy || 0) < 12) return { ok: false, msg: '精力不足（需 12 精力）' };
+      if ((s.water || 0) < 8) return { ok: false, msg: '水分不足（需 8 水分）' };
+      s.energy = Math.max(0, s.energy - 12);
+      s.water = Math.max(0, s.water - 8);
+      s.hp = clamp((s.hp || 0) + 22, 0, s.maxHp || 100);
+      s.bodyTemp = clamp(+((s.bodyTemp || 36) + 1.2).toFixed(1), 28, 37.0);
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '🩺【急诊医生·无药急症处置】按急救流程清创复温，HP +22，体温 +1.2℃。');
+      return { ok: true, msg: '急症处置完成：HP +22，体温 +1.2℃' };
+    }
+    if (skillId === 'toxin_check') {
+      s.co = clamp((s.co || 0) - 25, 0, 100);
+      s.san = clamp((s.san || 0) + 10, 0, 100);
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '🧪【急诊医生·中毒辨识排险】确认空气与饮水无碍，CO -25%，理智 +10。');
+      return { ok: true, msg: '辨识排险完成：CO -25%，理智 +10' };
+    }
+    if (skillId === 'shortcut_scout') {
+      if ((s.energy || 0) < 12) return { ok: false, msg: '精力不足（需 12 精力）' };
+      s.energy = Math.max(0, s.energy - 12);
+      s.food = clamp((s.food || 0) + 12, 0, 100);
+      s.water = clamp((s.water || 0) + 12, 0, 100);
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '🛵【夜班外卖员·后巷近道摸粮】避开主路顺回补给，食物 +12，水分 +12。');
+      return { ok: true, msg: '近道带回补给：食物 +12，水分 +12' };
+    }
+    if (skillId === 'night_run') {
+      s.cash = (s.cash || 0) + 220;
+      s.neighborHate = clamp((s.neighborHate || 0) - 8, 0, 100);
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '🌙【夜班外卖员·错峰跑单周转】趁夜色悄悄进出，进账 ¥220，邻里敌意 -8。');
+      return { ok: true, msg: '错峰周转完成：现金 +¥220，敌意 -8' };
+    }
+    if (skillId === 'gray_market') {
+      s.cash = (s.cash || 0) + 480;
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '💼【旧货商·暗道询价变现】联系老买家快速出手闲置品，现金 +¥480。');
+      return { ok: true, msg: '暗道变现完成：现金 +¥480' };
+    }
+    if (skillId === 'read_lie') {
+      s.moleClue = Math.min(4, (s.moleClue || 0) + 1);
+      s.neighborHate = clamp((s.neighborHate || 0) - 6, 0, 100);
+      s.jobSkillsUsedToday.push(skillId);
+      log(s, 'ok', '🔍【旧货商·套话识谎】直接拆穿了对方话术漏洞，内鬼线索 +1，敌意 -6。');
+      return { ok: true, msg: '识谎成功：内鬼线索 +1，敌意 -6' };
+    }
+    return { ok: false, msg: '未知技能' };
+  }
+
   HC3.Engine = {
     clamp, getPhase, getBunkerStats, getContrastMultiplier, computeTemp,
     getPrice, buyItem, buyBulkOrder, cashOutAction, upgradeBunker, installTrap,
     doLuxury, useItem, craftRecipe, triggerAwakening, evolveAbility,
     groupAction, purgeMole, upgradeVehicle, buyAuction, drawEvent, applyChoice,
-    meltSnow, cookSimple, buyLegacyPerk, nextDay, checkEnding
+    getWeatherForecast, meltSnow, cookSimple, chargeBattery, useJobSkill, checkUnlockJobs, buyLegacyPerk, nextDay, checkEnding
   };
 })(window);
