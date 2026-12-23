@@ -3,55 +3,243 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="纯静态零依赖的极寒末日生存文字游戏：极寒温差生存、2D网格背包、多流派异能、业主群剧场与六大结局图鉴。">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="纯静态零依赖的极寒末日生存文字游戏：极寒温差生存、2D网格背包、多流派异能、业主群剧场与十五大结局图鉴。">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E">
-  <title>寒潮末日模拟器 v32.8</title>
-  <link rel="stylesheet" href="style.css?v=32.8">
+  <title>寒潮末日模拟器 v32.58</title>
+  <style>
+    html, body { background: #000; margin: 0; padding: 0; }
+    @keyframes seasonCharIn {
+      0% { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    @keyframes seasonSubIn {
+      0% { opacity: 0; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes seasonSnowFade {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes seasonBreathe {
+      0%, 100% {
+        text-shadow: 0 0 8px rgba(175, 212, 255, 0.14), 0 0 18px rgba(130, 185, 255, 0.06);
+      }
+      50% {
+        text-shadow: 0 0 18px rgba(200, 228, 255, 0.64), 0 0 42px rgba(145, 200, 255, 0.38), 0 0 72px rgba(110, 175, 255, 0.20);
+      }
+    }
+    .season-char {
+      display: inline-block;
+      opacity: 0;
+      animation: seasonCharIn 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .season-sub {
+      opacity: 0;
+      animation: seasonSubIn 1.8s ease forwards;
+    }
+    .season-dot {
+      display: inline-block;
+      opacity: 0;
+      animation: seasonCharIn 1.0s cubic-bezier(0.22, 1, 0.36, 1) var(--dot-in, 0ms) forwards;
+    }
+    .season-title-breathe {
+      animation: seasonBreathe 10s ease-in-out infinite;
+    }
+    #season-snow {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #season-snow.is-on {
+      animation: seasonSnowFade 3.5s ease forwards;
+    }
+  </style>
 </head>
 <body>
-  <div class="vn-bg" id="vn-bg" aria-hidden="true"></div>
-  <div class="vn-glow" id="vn-glow" aria-hidden="true"></div>
-  <div class="vn-aurora" id="vn-aurora" aria-hidden="true"></div>
-  <div class="vn-frost" id="vn-frost" aria-hidden="true"></div>
-  <div class="vn-condensation" id="vn-condensation" aria-hidden="true"></div>
-  <canvas id="snow-bg"></canvas>
-  <div id="app" class="app"></div>
-  <script src="js/data_items.js"></script>
-  <script src="js/data_abilities.js"></script>
-  <script src="js/data_world.js"></script>
-  <script src="js/data_events.js"></script>
-  <script src="js/data_events_extra.js"></script>
-  <script src="js/data_events_chain.js"></script>
-  <script src="js/data_events_sequels.js"></script>
-  <script src="js/data_events_echo.js"></script>
-  <script src="js/data_events_hall.js"></script>
-  <script src="js/data_events_legend.js"></script>
-  <script src="js/data_events_finale.js"></script>
-  <script src="js/data_events_tenth.js"></script>
-  <script src="js/data_events_easter.js"></script>
-  <script src="js/data_events_beacon.js"></script>
-  <script src="js/data_events_dawn.js"></script>
-  <script src="js/data_events_starlight.js"></script>
-  <script src="js/data_events_thaw.js"></script>
-  <script src="js/data_events_solstice.js"></script>
-  <script src="js/data_events_milestone.js"></script>
-  <script src="js/data_events_aurora.js"></script>
-  <script src="js/data_events_citadel.js"></script>
-  <script src="js/data_events_epoch.js"></script>
-  <script src="js/data_events_lantern.js"></script>
-  <script src="js/data_events_teahouse.js"></script>
-  <script src="js/data_events_station.js"></script>
-  <script src="js/data_events_spring.js"></script>
-  <script src="js/data_events_market.js"></script>
-  <script src="js/data_events_harbor.js"></script>
-  <script src="js/data_events_eclipse.js"></script>
-  <script src="js/data_events_solace.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/grid.js"></script>
-  <script src="js/extract.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/ui.js"></script>
+  <script>
+    (function () {
+      var m = new Date().getMonth(); // 0=1月, 1=2月, 10=11月, 11=12月
+      var isColdSeason = (m >= 10 || m <= 1);
+      if (!isColdSeason) {
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.cssText = 'margin:0;padding:0;background:#000;color:#fff;overflow:hidden;';
+
+        var snowCanvas = document.createElement('canvas');
+        snowCanvas.id = 'season-snow';
+        document.body.appendChild(snowCanvas);
+
+        var gate = document.createElement('div');
+        gate.id = 'season-lock';
+        gate.setAttribute('role', 'dialog');
+        gate.setAttribute('aria-modal', 'true');
+        gate.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent;color:#fff;text-align:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;user-select:none;';
+
+        var title = document.createElement('div');
+        title.style.cssText = 'position:relative;display:inline-block;font-size:clamp(28px,5.2vw,42px);font-weight:700;letter-spacing:0.14em;padding-left:0.14em;text-shadow:0 0 24px rgba(190,220,255,0.22);white-space:nowrap;';
+        var mainChars = Array.from('寒潮还未降临');
+        var dotChars = Array.from('...');
+        var stepMs = 520;
+        mainChars.forEach(function (ch, idx) {
+          var span = document.createElement('span');
+          span.className = 'season-char';
+          span.textContent = ch;
+          span.style.animationDelay = (idx * stepMs + 350) + 'ms';
+          title.appendChild(span);
+        });
+        var dotsWrap = document.createElement('span');
+        dotsWrap.style.cssText = 'position:absolute;left:100%;top:0.11em;white-space:nowrap;pointer-events:none;';
+        var dotsBaseMs = 350 + mainChars.length * stepMs;
+        var titleDoneMs = dotsBaseMs + (dotChars.length - 1) * 420 + 1000;
+        dotChars.forEach(function (ch, dIdx) {
+          var span = document.createElement('span');
+          span.className = 'season-dot';
+          span.textContent = ch;
+          span.style.setProperty('--dot-in', (dotsBaseMs + dIdx * 420) + 'ms');
+          dotsWrap.appendChild(span);
+        });
+        title.appendChild(dotsWrap);
+
+        title.className = 'season-title-breathe';
+        title.style.animationDelay = titleDoneMs + 'ms';
+        var sub = document.createElement('div');
+        sub.className = 'season-sub';
+        sub.textContent = '请调整本地时间';
+        sub.style.cssText = 'margin-top:18px;font-size:clamp(13px,2.2vw,16px);color:rgba(255,255,255,0.52);letter-spacing:0.18em;padding-left:0.18em;animation-delay:' + titleDoneMs + 'ms;';
+
+        gate.appendChild(title);
+        gate.appendChild(sub);
+        document.body.appendChild(gate);
+
+        var startSnow = function () {
+          var ctx = snowCanvas.getContext && snowCanvas.getContext('2d');
+          if (!ctx) return;
+          var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var resize = function () {
+            w = window.innerWidth;
+            h = window.innerHeight;
+            snowCanvas.width = Math.floor(w * dpr);
+            snowCanvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          };
+          resize();
+          window.addEventListener('resize', resize);
+
+          var count = Math.min(120, Math.max(55, Math.floor((w * h) / 14000)));
+          var flakes = [];
+          for (var i = 0; i < count; i++) {
+            flakes.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              r: 0.9 + Math.random() * 2.4,
+              vy: 0.45 + Math.random() * 1.25,
+              vx: (Math.random() - 0.5) * 0.45,
+              a: 0.25 + Math.random() * 0.65,
+              sway: Math.random() * Math.PI * 2,
+              swaySpeed: 0.008 + Math.random() * 0.016
+            });
+          }
+
+          snowCanvas.classList.add('is-on');
+          var tick = function () {
+            ctx.clearRect(0, 0, w, h);
+            for (var i = 0; i < flakes.length; i++) {
+              var f = flakes[i];
+              f.sway += f.swaySpeed;
+              f.x += f.vx + Math.sin(f.sway) * 0.28;
+              f.y += f.vy;
+              if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+              if (f.x > w + 8) f.x = -8;
+              if (f.x < -8) f.x = w + 8;
+              ctx.beginPath();
+              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(226,238,255,' + f.a.toFixed(2) + ')';
+              ctx.fill();
+            }
+            window.requestAnimationFrame(tick);
+          };
+          window.requestAnimationFrame(tick);
+        };
+
+        var snowStartMs = titleDoneMs + 950;
+        window.setTimeout(startSnow, snowStartMs);
+        return;
+      }
+
+      // 寒潮时节：正常挂载样式、场景与脚本
+      var metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', '#0b1220');
+
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'style.css?v=32.75';
+      document.head.appendChild(link);
+
+      var layers = [
+        ['div', 'vn-bg', 'vn-bg', true],
+        ['div', 'vn-glow', 'vn-glow', true],
+        ['div', 'vn-aurora', 'vn-aurora', true],
+        ['div', 'vn-frost', 'vn-frost', true],
+        ['div', 'vn-condensation', 'vn-condensation', true],
+        ['canvas', '', 'snow-bg', false],
+        ['div', 'app', 'app', false]
+      ];
+      layers.forEach(function (cfg) {
+        var el = document.createElement(cfg[0]);
+        if (cfg[1]) el.className = cfg[1];
+        if (cfg[2]) el.id = cfg[2];
+        if (cfg[3]) el.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(el);
+      });
+
+      var scripts = [
+        'js/data_items.js?v=32.60',
+        'js/data_abilities.js',
+        'js/data_world.js',
+        'js/data_events.js',
+        'js/data_events_extra.js',
+        'js/data_events_chain.js',
+        'js/data_events_sequels.js',
+        'js/data_events_echo.js',
+        'js/data_events_hall.js',
+        'js/data_events_legend.js',
+        'js/data_events_finale.js',
+        'js/data_events_tenth.js',
+        'js/data_events_easter.js',
+        'js/data_events_beacon.js',
+        'js/data_events_dawn.js',
+        'js/data_events_starlight.js',
+        'js/data_events_thaw.js',
+        'js/data_events_solstice.js',
+        'js/data_events_milestone.js',
+        'js/data_events_aurora.js',
+        'js/data_events_citadel.js',
+        'js/data_events_epoch.js',
+        'js/data_events_lantern.js',
+        'js/data_events_teahouse.js',
+        'js/data_events_station.js',
+        'js/data_events_spring.js',
+        'js/data_events_market.js',
+        'js/data_events_harbor.js',
+        'js/data_events_eclipse.js',
+        'js/data_events_solace.js',
+        'js/state.js?v=32.75',
+        'js/grid.js',
+        'js/extract.js',
+        'js/audio.js',
+        'js/engine.js?v=32.75',
+        'js/ui.js?v=32.75'
+      ];
+      scripts.forEach(function (src) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        document.body.appendChild(s);
+      });
+    })();
+  </script>
 </body>
 </html>
